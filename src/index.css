@@ -203,9 +203,15 @@
     font-weight: 500;
   }
 
-  .ticker-track {
-    animation: ticker 40s linear infinite;
-  }
+ .ticker-track {
+  animation: ticker 40s linear infinite;
+  will-change: transform;
+}
+
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
 
   .reveal-blur {
     animation: revealBlur 0.9s var(--transition-smooth) both;
