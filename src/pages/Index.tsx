@@ -9,6 +9,7 @@ import Leaderboard from "@/components/Leaderboard";
 import CTASection from "@/components/CTASection";
 import Footer from "@/components/Footer";
 import CybercabPromoSection from "@/components/CybercabPromoSection";
+import TeslaOffersSlider from "@/components/TeslaOffersSlider";
 import { LiveEarningsPopup } from "@/components/LiveEarningsPopup";
 
 const Index = () => {
@@ -16,6 +17,7 @@ const Index = () => {
     <>
       <main>
         <Hero />
+        <TeslaOffersSlider />
         <LiveStats />
         <Vision />
         <CybercabPromoSection />
