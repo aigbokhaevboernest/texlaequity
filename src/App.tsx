@@ -37,6 +37,7 @@ import LanguageSwitcher from "./components/LanguageSwitcher";
 import Cybercab from "./pages/dashboard/Cybercab";
 import GuestOnly from "./components/GuestOnly";
 import ExploreProduct from "./pages/ExploreProduct";
+import ExploreAll from "./pages/ExploreAll";
 
 const queryClient = new QueryClient();
 
@@ -74,6 +75,12 @@ const AppRoutes = () => {
             session, and guarding it would bounce the user to /dashboard
             before they can set a new password. */}
         <Route path="/reset-password" element={<ResetPassword />} />
+
+        {/* Explore all products. Outside GuestOnly so logged-in users can open it,
+            inside PublicLayout for the site header/footer. */}
+        <Route element={<PublicLayout />}>
+          <Route path="/explore" element={<ExploreAll />} />
+        </Route>
 
         {/* Dashboard (DashboardLayout redirects guests to /login) */}
         <Route path="/dashboard" element={<DashboardLayout><Overview /></DashboardLayout>} />
