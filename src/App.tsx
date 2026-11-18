@@ -36,6 +36,7 @@ import SplashScreen from "./components/SplashScreen";
 import LanguageSwitcher from "./components/LanguageSwitcher";
 import Cybercab from "./pages/dashboard/Cybercab";
 import GuestOnly from "./components/GuestOnly";
+import ExploreProduct from "./pages/ExploreProduct";
 
 const queryClient = new QueryClient();
 
@@ -88,6 +89,9 @@ const AppRoutes = () => {
         <Route path="/dashboard/connect-wallet" element={<DashboardLayout><ConnectWallet /></DashboardLayout>} />
         <Route path="/dashboard/tesla-stock" element={<DashboardLayout><TeslaStock /></DashboardLayout>} />
         <Route path="/dashboard/cybercab" element={<DashboardLayout><Cybercab /></DashboardLayout>} />
+
+        {/* Product detail page. Kept outside GuestOnly so logged-in users can open it. */}
+        <Route path="/explore/:id" element={<ExploreProduct />} />
 
         <Route path="*" element={<NotFound />} />
       </Routes>
