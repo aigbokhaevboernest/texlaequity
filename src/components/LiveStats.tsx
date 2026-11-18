@@ -87,18 +87,18 @@ const LiveStats = () => {
       <div className="pointer-events-none absolute inset-y-0 left-0 w-12 md:w-24 z-10 bg-gradient-to-r from-background to-transparent" />
       <div className="pointer-events-none absolute inset-y-0 right-0 w-12 md:w-24 z-10 bg-gradient-to-l from-background to-transparent" />
 
-      {/* Mobile: auto-scrolling marquee, no manual swipe */}
+      {/* Mobile: auto-scrolling marquee (reversed), no manual swipe */}
       <div className="md:hidden flex w-full overflow-hidden">
-        <div className="flex ticker-track">
+        <div className="flex ticker-track [animation-direction:reverse]">
           {loop.map((s, i) => (
             <StatPill key={`m-${s.label}-${i}`} stat={s} compact />
           ))}
         </div>
       </div>
 
-      {/* Marquee track (desktop) */}
+      {/* Marquee track (desktop, reversed) */}
       <div className="hidden md:flex relative w-full">
-        <div className="flex ticker-track">
+        <div className="flex ticker-track [animation-direction:reverse]">
           {loop.map((s, i) => (
             <StatPill key={`${s.label}-${i}`} stat={s} />
           ))}
