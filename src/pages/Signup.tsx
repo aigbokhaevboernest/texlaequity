@@ -38,7 +38,7 @@ declare global {
 }
 
 const nativeSelectClass =
-  "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
+  "mt-1 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
 
 // Inline field error component
 const FieldError = ({ msg }: { msg?: string }) =>
@@ -365,7 +365,7 @@ const Signup = () => {
                     key={type}
                     type="button"
                     onClick={() => setAccountType(type)}
-                    className={`p-3 rounded-xl border text-xs font-medium transition-all ${
+                    className={`px-2 py-1.5 rounded-xl border text-xs font-medium transition-all ${
                       accountType === type
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border bg-card text-muted-foreground"
