@@ -1,64 +1,110 @@
-import { Bot, Zap, Sun, BatteryCharging, Warehouse, MapPin, ShoppingBag, Car, ArrowUpRight } from "lucide-react";
-import type { ComponentType } from "react";
+// src/components/TeslaOffersSlider.tsx
+import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import { Zap, ArrowRight } from "lucide-react";
+import { PRODUCTS } from "@/lib/teslaProducts";
+import { ProductImage } from "@/components/ProductImage";
 
-type Offer = {
-  id: string;
-  title: string;
-  blurb: string;
-  href: string;
-  icon: ComponentType<{ className?: string }>;
-  image?: string; // optional: drop a URL in later, falls back to gradient + icon
-  external?: boolean;
-};
-
-// Edit this array to change what shows on the home page.
-const OFFERS: Offer[] = [
-  { id: "optimus", title: "Optimus", blurb: "Humanoid robot", href: "https://www.tesla.com/optimus", icon: Bot, external: true },
-  { id: "roadster", title: "Roadster 2026", blurb: "Quickest car ever", href: "https://www.tesla.com/roadster", icon: Car, external: true },
-  { id: "solar", title: "Solar", blurb: "Power your home", href: "https://www.tesla.com/solarpanels", icon: Sun, external: true },
-  { id: "powerwall", title: "Powerwall", blurb: "Home battery", href: "https://www.tesla.com/powerwall", icon: BatteryCharging, external: true },
-  { id: "megapack", title: "Megapack", blurb: "Utility storage", href: "https://www.tesla.com/megapack", icon: Warehouse, external: true },
-  { id: "charging", title: "Charging near you", blurb: "Find Superchargers", href: "https://www.tesla.com/findus/list/superchargers", icon: MapPin, external: true },
-  { id: "accessories", title: "Accessories", blurb: "Order gear", href: "https://shop.tesla.com", icon: ShoppingBag, external: true },
-];
+const SPEED = 28; // pixels per second — raise for faster scrolling
 
 export default function TeslaOffersSlider() {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(false);
+  const resumeTimer = useRef<number | undefined>(undefined);
+
+  const pause = () => {
+    window.clearTimeout(resumeTimer.current);
+    pausedRef.current = true;
+  };
+  const resume = (delay = 1500) => {
+    window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => {
+      pausedRef.current = false;
+    }, delay);
+  };
+
+  // Auto-scroll: the list is rendered twice, so when we pass the first copy
+  // we jump back by exactly one copy's width and the loop looks seamless.
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let raf = 0;
+    let pos = el.scrollLeft;
+    let last = performance.now();
+
+    const tick = (now: number) => {
+      const dt = now - last;
+      last = now;
+      const half = el.scrollWidth / 2;
+
+      if (pausedRef.current) {
+        pos = el.scrollLeft; // follow the user's own scrolling
+      } else if (half > el.clientWidth) {
+        pos += (SPEED * dt) / 1000;
+        if (pos >= half) pos -= half;
+        el.scrollLeft = pos;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(resumeTimer.current);
+    };
+  }, []);
+
   return (
     <section aria-label="Tesla products" className="bg-background py-4">
       <div className="mx-auto max-w-6xl px-4">
         <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           <Zap className="h-3.5 w-3.5" /> Explore Tesla
         </div>
+
         <div
-          className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          ref={trackRef}
+          onMouseEnter={pause}
+          onMouseLeave={() => resume(500)}
+          onTouchStart={pause}
+          onTouchEnd={() => resume(2000)}
+          onWheel={() => {
+            pause();
+            resume(2000);
+          }}
+          onFocus={pause}
+          onBlur={() => resume(500)}
+          className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {OFFERS.map((o) => {
-            const Icon = o.icon;
-            return (
-              <a
-                key={o.id}
-                href={o.href}
-                target={o.external ? "_blank" : undefined}
-                rel={o.external ? "noopener noreferrer" : undefined}
-                className="group relative w-[150px] shrink-0 snap-start overflow-hidden rounded-xl border border-border bg-card transition-shadow hover:shadow-md"
+          {[0, 1].map((copy) =>
+            PRODUCTS.map((p) => (
+              <Link
+                key={`${copy}-${p.id}`}
+                to={`/explore/${p.id}`}
+                aria-hidden={copy === 1}
+                tabIndex={copy === 1 ? -1 : undefined}
+                className="group relative w-[170px] shrink-0 overflow-hidden rounded-xl border border-border bg-card transition-shadow hover:shadow-md"
               >
-                <div className="relative flex h-[84px] items-center justify-center bg-gradient-to-br from-slate-800 to-slate-950">
-                  {o.image ? (
-                    <img src={o.image} alt={o.title} loading="lazy" className="h-full w-full object-cover" />
-                  ) : (
-                    <Icon className="h-8 w-8 text-white/90" />
-                  )}
+                <div className="relative h-[110px] overflow-hidden bg-slate-900">
+                  <ProductImage
+                    src={p.image}
+                    alt={copy === 1 ? "" : p.title}
+                    Icon={p.icon}
+                    className="transition-transform duration-500 group-hover:scale-105"
+                  />
                 </div>
                 <div className="p-2.5">
-                  <p className="truncate text-[13px] font-semibold leading-tight">{o.title}</p>
-                  <p className="truncate text-[11px] text-muted-foreground">{o.blurb}</p>
+                  <p className="truncate text-[13px] font-semibold leading-tight">{p.title}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">{p.blurb}</p>
                   <span className="mt-1.5 inline-flex items-center gap-0.5 text-[11px] font-semibold text-blue-600">
-                    View <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    View{" "}
+                    <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </div>
-              </a>
-            );
-          })}
+              </Link>
+            ))
+          )}
         </div>
       </div>
     </section>
