@@ -4,7 +4,7 @@ import modelX from "@/assets/car-model-x.png";
 import modelY from "@/assets/car-model-y.png";
 import cybertruck from "@/assets/car-cybertruck.png";
 import semi from "@/assets/car-semi.png";
-import roadster from "@/assets/roadster.png";
+import roadster from "@/assets/roadster.jpg";
 
 export type Stock = "In Stock" | "Limited Stock" | "Reserve Now";
 
