@@ -8,7 +8,7 @@ const values = [
 ];
 
 const team = [
-  { name: "James Hilterson", role: "Founder & CEO" },
+  { name: "Elon Musk", role: "Founder & CEO" },
   { name: "Sarah Chen", role: "Head of Operations" },
   { name: "Marcus Rivera", role: "Director of Sales" },
   { name: "Aisha Patel", role: "Customer Experience Lead" },
@@ -22,7 +22,7 @@ const About = () => (
         Built for the road ahead.
       </h2>
       <p className="text-foreground/60 max-w-2xl text-[15px] md:text-base font-light leading-relaxed mb-16">
-        Founded with a single belief — that the future of mobility belongs to those who invest in it. We connect
+        Founded with a single belief  that the future of mobility belongs to those who invest in it. We connect
         digital wealth with the world’s most iconic electric vehicles, making Tesla ownership accessible, secure,
         and effortless. Our mission is simple: empower a new generation of drivers and investors to move the world
         forward, one mile at a time.
