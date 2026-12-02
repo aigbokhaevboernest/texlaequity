@@ -25,7 +25,7 @@ const CTASection = () => {
           <div className="relative">
             <p className="label-mono text-background/50 mb-6">Ready when you are</p>
             <h3 className="font-display text-4xl md:text-6xl font-light tracking-[-0.035em] leading-[1] mb-8 max-w-3xl mx-auto">
-              Start with $100.<br />
+              Start with $1000.<br />
               <span className="text-background/50">Drive home in a Tesla.</span>
             </h3>
             <div className="flex flex-wrap gap-2.5 justify-center">
