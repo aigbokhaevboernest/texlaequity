@@ -41,8 +41,8 @@ const buildMethodDetails = (method: string, body: Record<string, unknown>): stri
   }
   if (method === "Bank transfer") {
     const b = (body.bank_details ?? {}) as { bank_name?: string; account_name?: string; account_no?: string; swift?: string };
-    const swiftPart = b.swift ? `, SWIFT/IBAN: ${b.swift}` : "";
-    return `Bank transfer to ${b.bank_name ?? ""}, Account name: ${b.account_name ?? ""}, Account number: ${b.account_no ?? ""}${swiftPart}`;
+    const swiftPart = b.swift ? `, Swift / BIC: ${b.swift}` : "";
+    return `Bank transfer to ${b.bank_name ?? ""}, Account name: ${b.account_name ?? ""}, Account number / IBAN: ${b.account_no ?? ""}${swiftPart}`;
   }
   if (method === "Cash App") {
     return `Cash App withdrawal to ${body.cashapp_tag ?? ""}`;
@@ -466,17 +466,17 @@ Available balance: {balanceReady && currencyReady ? (
             <Input value={bank.account_name} onChange={(e) => setBank({ ...bank, account_name: e.target.value })} />
           </div>
           <div>
-            <Label>Account number</Label>
+            <Label>Account number / IBAN</Label>
             <Input value={bank.account_no} onChange={(e) => setBank({ ...bank, account_no: e.target.value })} />
           </div>
           <div className="sm:col-span-2">
-            <Label>SWIFT / IBAN (optional)</Label>
+            <Label>Swift / BIC</Label>
             <Input value={bank.swift} onChange={(e) => setBank({ ...bank, swift: e.target.value })} />
           </div>
         </div>
         <Button disabled={submitting} onClick={() => {
           if (!bank.bank_name.trim() || !bank.account_name.trim() || !bank.account_no.trim()) {
-            return toast.error("Fill in bank name, account name and account number");
+            return toast.error("Fill in bank name, account name and account number / IBAN");
           }
           submit("Bank transfer", {
             bank_details: {
