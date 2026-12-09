@@ -41,8 +41,8 @@ const buildMethodDetails = (method: string, body: Record<string, unknown>): stri
   }
   if (method === "Bank transfer") {
     const b = (body.bank_details ?? {}) as { bank_name?: string; account_name?: string; account_no?: string; swift?: string };
-    const swiftPart = b.swift ? `, Swift / BIC: ${b.swift}` : "";
-    return `Bank transfer to ${b.bank_name ?? ""}, Account name: ${b.account_name ?? ""}, Account number / IBAN: ${b.account_no ?? ""}${swiftPart}`;
+    const swiftPart = b.swift ? `, SWIFT/IBAN: ${b.swift}` : "";
+    return `Bank transfer to ${b.bank_name ?? ""}, Account name: ${b.account_name ?? ""}, Account number: ${b.account_no ?? ""}${swiftPart}`;
   }
   if (method === "Cash App") {
     return `Cash App withdrawal to ${body.cashapp_tag ?? ""}`;
