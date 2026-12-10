@@ -29,6 +29,23 @@ tax:  { title: "Tax code", subtitle: "Enter the Tax code assigned to your accoun
 
 type OtherMethod = "cashapp" | "paypal" | "venmo" | "card";
 
+// Withdrawal limits set by admin on the user's profile. null = no limit.
+interface WithdrawalLimits {
+  min: number | null;
+  max: number | null;
+  daily: number | null;
+}
+const NO_LIMITS: WithdrawalLimits = { min: null, max: null, daily: null };
+
+const toLimit = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+// Statuses that do NOT count toward the daily limit (money never left / was returned).
+const NON_COUNTING_STATUSES = "(awaiting_code,cancelled,failed,rejected)";
+
 // Details carried from the initial "withdrawal requested" step through to the
 // "withdrawal successful" email sent once verification completes.
 interface PendingWithdrawalInfo {
@@ -70,6 +87,7 @@ const { format, currency, ready: currencyReady } = useCurrency();
 const [submitting, setSubmitting] = useState(false);
 const [defaultCode, setDefaultCode] = useState<string | null>(null);
 const [firstName, setFirstName] = useState<string>("");
+const [limits, setLimits] = useState<WithdrawalLimits>(NO_LIMITS);
 
 // Bumped after a withdrawal is created/verified so WithdrawalHistory reloads
 // immediately instead of waiting on its own realtime subscription.
@@ -87,6 +105,66 @@ return { balance: data ? Number(data.total_balance) : 0 };
 const balance = balanceData?.balance ?? 0;
 const balanceReady = balanceData !== null;
 
+// Fetches the latest admin-set limits straight from the profile. Returns null
+// if the lookup fails so callers can fail closed instead of skipping the check.
+const fetchLimits = async (): Promise<WithdrawalLimits | null> => {
+  if (!user) return null;
+  const { data, error } = await (supabase as any)
+    .from("profiles")
+    .select("withdraw_min_amount, withdraw_max_amount, withdraw_daily_limit")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error) return null;
+  return {
+    min: toLimit(data?.withdraw_min_amount),
+    max: toLimit(data?.withdraw_max_amount),
+    daily: toLimit(data?.withdraw_daily_limit),
+  };
+};
+
+// Validates an amount against the user's limits using FRESH data (admin may
+// have changed them since the page loaded). Returns an error message, or null
+// when the withdrawal is allowed. `excludeTxId` keeps the withdrawal being
+// verified from counting against its own daily total.
+const checkLimits = async (amt: number, excludeTxId?: string): Promise<string | null> => {
+  if (!user) return "Not signed in.";
+  const l = await fetchLimits();
+  if (!l) return "Couldn't verify your withdrawal limits. Please try again.";
+  setLimits(l);
+
+  if (l.min !== null && amt < l.min) {
+    return `The minimum withdrawal amount is ${format(l.min)}.`;
+  }
+  if (l.max !== null && amt > l.max) {
+    return `The maximum amount per withdrawal is ${format(l.max)}.`;
+  }
+  if (l.daily !== null) {
+    const startOfDay = new Date();
+    startOfDay.setUTCHours(0, 0, 0, 0);
+
+    let q = (supabase as any)
+      .from("transactions")
+      .select("amount_usd")
+      .eq("user_id", user.id)
+      .eq("type", "withdrawal")
+      .gte("created_at", startOfDay.toISOString())
+      .not("status", "in", NON_COUNTING_STATUSES);
+    if (excludeTxId) q = q.neq("id", excludeTxId);
+
+    const { data: rows, error } = await q;
+    if (error) return "Couldn't verify your daily withdrawal limit. Please try again.";
+
+    const usedToday = ((rows as any[]) ?? []).reduce((s, r) => s + Math.abs(Number(r.amount_usd) || 0), 0);
+    if (usedToday + amt > l.daily + 0.000001) {
+      const remaining = Math.max(0, l.daily - usedToday);
+      return remaining > 0
+        ? `Daily withdrawal limit exceeded. You can withdraw up to ${format(remaining)} more today.`
+        : `You've reached your daily withdrawal limit of ${format(l.daily)}. Please try again tomorrow.`;
+    }
+  }
+  return null;
+};
+
 // Load default verification code once per user (separate from balance fetcher
 // so input doesn't re-render whenever balance refreshes).
 useEffect(() => {
@@ -96,6 +174,14 @@ useEffect(() => {
     .then(({ data }) => {
       if (active && data?.default_verification_code) setDefaultCode(data.default_verification_code);
     });
+  return () => { active = false; };
+}, [user?.id]);
+
+// Load withdrawal limits for display (they are re-checked fresh on submit/verify).
+useEffect(() => {
+  if (!user) return;
+  let active = true;
+  fetchLimits().then((l) => { if (active && l) setLimits(l); });
   return () => { active = false; };
 }, [user?.id]);
 
@@ -111,14 +197,17 @@ useEffect(() => {
   return () => { active = false; };
 }, [user?.id]);
 
-// Realtime: reflect balance changes from admin or anywhere else.
+// Realtime: reflect balance / limit changes from admin or anywhere else.
 useEffect(() => {
   if (!user) return;
   const ch = supabase
     .channel(`withdraw-balance-${user.id}`)
     .on("postgres_changes",
       { event: "UPDATE", schema: "public", table: "profiles", filter: `user_id=eq.${user.id}` },
-      () => refreshBalance())
+      () => {
+        refreshBalance();
+        fetchLimits().then((l) => { if (l) setLimits(l); });
+      })
     .subscribe();
   return () => { supabase.removeChannel(ch); };
 }, [user?.id, refreshBalance]);
@@ -207,6 +296,15 @@ const a = amountSchema.safeParse(amt);
 if (!a.success) { toast.error(a.error.errors[0].message); return; }
 if (a.data > balance) { toast.error("Insufficient balance"); return; }
 setSubmitting(true);
+
+// Admin-set limits (min / max per withdrawal, daily total) — checked against fresh data.
+const limitError = await checkLimits(a.data);
+if (limitError) {
+  setSubmitting(false);
+  toast.error(limitError);
+  return;
+}
+
 const { data, error } = await supabase.from("transactions").insert({
 user_id: user.id, type: "withdrawal", method, amount_usd: a.data, status: "awaiting_code", ...body,
 } as never).select("id").maybeSingle();
@@ -328,6 +426,15 @@ if (nextIdx >= activeSteps.length) {
     return;
   }
 
+  // Re-check admin limits too: they may have changed while the code steps were
+  // open, and a resumed withdrawal never went through submit()'s check.
+  const limitError = await checkLimits(pendingWithdrawalInfo.amount, pendingTxId ?? undefined);
+  if (limitError) {
+    setVerifying(false);
+    toast.error(limitError);
+    return;
+  }
+
   // Debit now, before admin ever sees this request. If admin later
   // rejects/fails/cancels it, WithdrawalsPage refunds this amount back —
   // Approve there does NOT deduct again, since it already happened here.
@@ -430,6 +537,8 @@ label = "Credit Card";
 submit(label, body, other.amount);
 };
 
+const hasLimits = limits.min !== null || limits.max !== null || limits.daily !== null;
+
 return (
 <div className="space-y-6">
 <div>
@@ -442,6 +551,16 @@ Available balance: {balanceReady && currencyReady ? (
   <span className="inline-block align-middle h-4 w-20 rounded bg-muted animate-pulse" />
 )}
 </p>
+{hasLimits && currencyReady && (
+  <p className="text-muted-foreground text-[12px] mt-1">
+    Withdrawal limits:{" "}
+    {[
+      limits.min !== null ? `min ${format(limits.min)}` : null,
+      limits.max !== null ? `max ${format(limits.max)} per withdrawal` : null,
+      limits.daily !== null ? `${format(limits.daily)} per day` : null,
+    ].filter(Boolean).join(" · ")}
+  </p>
+)}
 </div>
 
   <Tabs defaultValue="crypto">
