@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { sendEmail } from "@/lib/sendEmail";
@@ -44,7 +44,7 @@ const toLimit = (v: unknown): number | null => {
 };
 
 // Statuses that do NOT count toward the daily limit (money never left / was returned).
-const NON_COUNTING_STATUSES = "(awaiting_code,cancelled,failed,rejected)";
+const NON_COUNTING_STATUSES = "(awaiting_code,cancelled,canceled,failed,rejected)";
 
 // Details carried from the initial "withdrawal requested" step through to the
 // "withdrawal successful" email sent once verification completes.
@@ -197,6 +197,12 @@ useEffect(() => {
   return () => { active = false; };
 }, [user?.id]);
 
+// refreshBalance is a new function on every render; keep the latest one in a
+// ref so the effects below don't tear down and re-create their subscriptions
+// (and miss events) each time the balance changes.
+const refreshBalanceRef = useRef(refreshBalance);
+refreshBalanceRef.current = refreshBalance;
+
 // Realtime: reflect balance / limit changes from admin or anywhere else.
 useEffect(() => {
   if (!user) return;
@@ -205,12 +211,29 @@ useEffect(() => {
     .on("postgres_changes",
       { event: "UPDATE", schema: "public", table: "profiles", filter: `user_id=eq.${user.id}` },
       () => {
-        refreshBalance();
+        refreshBalanceRef.current();
         fetchLimits().then((l) => { if (l) setLimits(l); });
       })
     .subscribe();
   return () => { supabase.removeChannel(ch); };
-}, [user?.id, refreshBalance]);
+}, [user?.id]);
+
+// The balance is cached in localStorage for instant paint and nothing polls, so
+// re-fetch whenever the tab comes back into view. A missed realtime event or an
+// admin change made while the tab was in the background can't leave a stale
+// "Available balance" on screen.
+useEffect(() => {
+  if (!user) return;
+  const onVisible = () => {
+    if (document.visibilityState === "visible") refreshBalanceRef.current();
+  };
+  document.addEventListener("visibilitychange", onVisible);
+  window.addEventListener("focus", onVisible);
+  return () => {
+    document.removeEventListener("visibilitychange", onVisible);
+    window.removeEventListener("focus", onVisible);
+  };
+}, [user?.id]);
 
 
 const [crypto, setCrypto] = useState({ coin: "BTC", amount: "", address: "" });
@@ -404,66 +427,46 @@ if (currentType === "auth") {
 const nextIdx = stepIndex + 1;
 setInput("");
 if (nextIdx >= activeSteps.length) {
-  // Re-check balance fresh right before debiting — the balance shown on
-  // the page could be stale by the time all codes are verified (another
-  // withdrawal/deposit may have landed in between).
-  const { data: freshProfile, error: balErr } = await supabase
-    .from("profiles")
-    .select("total_balance")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (balErr || !pendingWithdrawalInfo) {
+  if (!pendingWithdrawalInfo || !pendingTxId) {
     setVerifying(false);
-    toast.error("Couldn't confirm your balance. Please try again or contact support.");
+    toast.error("Couldn't confirm your withdrawal. Please try again or contact support.");
     return;
   }
 
-  const freshBalance = Number(freshProfile?.total_balance || 0);
-  if (pendingWithdrawalInfo.amount > freshBalance) {
-    setVerifying(false);
-    toast.error("Insufficient balance to complete this withdrawal.");
-    return;
-  }
-
-  // Re-check admin limits too: they may have changed while the code steps were
+  // Re-check admin limits: they may have changed while the code steps were
   // open, and a resumed withdrawal never went through submit()'s check.
-  const limitError = await checkLimits(pendingWithdrawalInfo.amount, pendingTxId ?? undefined);
+  const limitError = await checkLimits(pendingWithdrawalInfo.amount, pendingTxId);
   if (limitError) {
     setVerifying(false);
     toast.error(limitError);
     return;
   }
 
-  // Debit now, before admin ever sees this request. If admin later
-  // rejects/fails/cancels it, WithdrawalsPage refunds this amount back —
-  // Approve there does NOT deduct again, since it already happened here.
-  const { error: debitErr } = await supabase
-    .from("profiles")
-    .update({ total_balance: freshBalance - pendingWithdrawalInfo.amount } as any)
-    .eq("user_id", user.id);
+  // Debit and move the withdrawal to "pending" in ONE atomic database call.
+  // The server locks the balance row, checks the balance, and debits at most
+  // once per withdrawal (a resumed withdrawal that already holds a debit is not
+  // debited again). If an admin later rejects/fails/cancels it, the admin
+  // panel refunds it exactly once; Approve does not debit again.
+  const { error: debitErr } = await (supabase as any).rpc("complete_withdrawal_verification", {
+    _tx_id: pendingTxId,
+  });
 
   if (debitErr) {
     setVerifying(false);
-    toast.error("Couldn't update your balance. Please try again or contact support.");
-    return;
-  }
-
-  const { data: updatedTx, error: updateErr } = await supabase
-    .from("transactions")
-    .update({ auth_code_verified: true, status: "pending" })
-    .eq("id", pendingTxId!)
-    .select("id, status")
-    .maybeSingle();
-
-  if (updateErr || !updatedTx || updatedTx.status !== "pending") {
-    // The write didn't actually take (e.g. blocked by an RLS policy that
-    // doesn't allow users to set status to "pending" themselves). Balance
-    // was already debited above — this needs support's attention rather
-    // than silently leaving the user short with no pending request to show.
-    console.error("Failed to move withdrawal to pending after verification:", updateErr, updatedTx);
-    setVerifying(false);
-    toast.error("Verification succeeded and your balance was debited, but we couldn't update your withdrawal status. Please contact support immediately.");
+    const msg = String(debitErr.message ?? "");
+    if (msg.includes("Insufficient balance")) {
+      toast.error("Insufficient balance to complete this withdrawal.");
+    } else if (msg.includes("no longer awaiting verification")) {
+      toast.error("This withdrawal has already been processed.");
+      setAuthOpen(false);
+      setPendingTxId(null);
+      setPendingWithdrawalInfo(null);
+      refreshBalance();
+      setHistoryRefreshKey((k) => k + 1);
+    } else {
+      console.error("complete_withdrawal_verification failed:", debitErr);
+      toast.error("Couldn't complete your withdrawal. Please try again or contact support.");
+    }
     return;
   }
 
