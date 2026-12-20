@@ -330,7 +330,7 @@ const convertedHtml = converted && currency !== "USD"
             <div className="space-y-1.5 pt-2">
               <Label className="text-slate-700 text-sm">Amount to buy (shares)</Label>
               <Input
-                type="number"
+                type="number" inputMode="decimal"
                 min="0"
                 step="any"
                 value={shares}

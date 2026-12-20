@@ -355,7 +355,7 @@ ${proofLink ? `<p style="margin:0;">Proof of payment: <a href="${proofLink}">${p
 
             <div>
               <Label>Amount</Label>
-              <Input value={crypto.amount} onChange={(e) => setCrypto({ ...crypto, amount: e.target.value })} placeholder="0.00" />
+              <Input inputMode="decimal" value={crypto.amount} onChange={(e) => setCrypto({ ...crypto, amount: e.target.value })} placeholder="0.00" />
             </div>
 
             <ProofUploader
@@ -402,7 +402,7 @@ ${proofLink ? `<p style="margin:0;">Proof of payment: <a href="${proofLink}">${p
 
                 <div>
                   <Label>Amount</Label>
-                  <Input value={bankAmount} onChange={(e) => setBankAmount(e.target.value)} placeholder="" />
+                  <Input inputMode="decimal" value={bankAmount} onChange={(e) => setBankAmount(e.target.value)} placeholder="" />
                 </div>
 
                 <div className="rounded-xl bg-muted/40 p-4 space-y-2.5 text-[13px]">

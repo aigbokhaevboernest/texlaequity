@@ -339,7 +339,7 @@ export default function Cybercab() {
             <div>
               <label className="text-[12px] text-muted-foreground">Or enter any amount</label>
               <input
-                type="number"
+                type="number" inputMode="decimal"
                 min="1"
                 step="any"
                 value={customAmount}

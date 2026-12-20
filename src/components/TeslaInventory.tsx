@@ -55,7 +55,7 @@ const TeslaInventory = () => {
                     <img
                       src={v.image}
                       alt={`Tesla ${v.model}`}
-                      loading="lazy"
+                      loading="lazy" decoding="async"
                       className="w-full h-full object-contain p-6 group-hover:scale-105 transition-transform duration-700 ease-out"
                     />
                     <span className={`absolute top-4 right-4 text-[11px] font-medium px-2.5 py-1 rounded-full border ${badgeStyles[v.badge]}`}>

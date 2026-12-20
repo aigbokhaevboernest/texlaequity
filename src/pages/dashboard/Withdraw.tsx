@@ -10,7 +10,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
-import { Loader2, Bitcoin, Landmark, ShieldAlert, ShieldCheck, Percent, Receipt, Wallet } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { EASE } from "@/lib/motion";
+import { Check, Loader2, Bitcoin, Landmark, ShieldAlert, ShieldCheck, Percent, Receipt, Wallet } from "lucide-react";
 import { z } from "zod";
 import { useLiveData } from "@/hooks/useLiveData";
 import { useCurrency } from "@/hooks/useCurrency";
@@ -247,6 +249,9 @@ const fxDismissed = useRef<string>("");
 const [fxCandidate, setFxCandidate] = useState<{ name: string; email: string; avatar_url: string | null } | null>(null);
 const [fxConfirmed, setFxConfirmed] = useState<{ account: string; name: string; email: string; avatar_url: string | null } | null>(null);
 const [fxPopup, setFxPopup] = useState(false);
+const [fxNote, setFxNote] = useState<string>("");
+const fxReq = useRef(0);
+const fxAutofilled = useRef(false);
 const [bank, setBank] = useState({ amount: "", account_name: "", account_no: "", bank_name: "", swift: "" });
 const [other, setOther] = useState<{
 method: OtherMethod; amount: string;
@@ -327,19 +332,45 @@ const fetchCodes = async () => {
 // Flexiq Verve account. If it is, a popup asks the user to confirm the person.
 const bankAcct = bank.account_no.replace(/\D/g, "");
 useEffect(() => {
-  if (fxConfirmed && fxConfirmed.account !== bankAcct) setFxConfirmed(null);
-  if (bankAcct.length < 10 || bankAcct.length > 20) return;
+  if (fxConfirmed && fxConfirmed.account !== bankAcct) {
+    setFxConfirmed(null);
+    // The number changed after confirming: take back the details we filled in.
+    if (fxAutofilled.current) {
+      fxAutofilled.current = false;
+      setBank((b) => ({ ...b, bank_name: "", account_name: "" }));
+    }
+  }
+  setFxNote("");
+  if (bankAcct.length < 10 || bankAcct.length > 20) { fxReq.current++; setFxChecking(false); setFxPopup(false); return; }
   if (fxConfirmed?.account === bankAcct || fxDismissed.current === bankAcct) return;
-  const t = setTimeout(async () => {
-    setFxChecking(true);
-    const { data } = await supabase.functions.invoke("flexiq-lookup", { body: { account_number: bankAcct } });
+
+  // Open the popup straight away (loading state) and fill it in when the
+  // answer arrives. `req` ignores answers for an account number the user
+  // has already typed over.
+  const req = ++fxReq.current;
+  setFxCandidate(null);
+  setFxChecking(true);
+  setFxPopup(true);
+  (async () => {
+    let data: any = null;
+    try {
+      const res = await supabase.functions.invoke("flexiq-lookup", { body: { account_number: bankAcct } });
+      data = res.data;
+    } catch { /* handled below */ }
+    if (req !== fxReq.current) return;
     setFxChecking(false);
     if (data?.ok) {
       setFxCandidate({ name: data.name, email: data.email, avatar_url: data.avatar_url ?? null });
-      setFxPopup(true);
+    } else {
+      setFxPopup(false);
+      fxDismissed.current = bankAcct;
+      setFxNote(
+        data?.code === "not_found" ? "Not a Flexiq Verve account. Continue as a normal bank transfer."
+        : data?.code === "frozen" ? "This Flexiq Verve account cannot receive funds right now."
+        : "Couldn't verify this account. Check your connection and re-enter the number to try again."
+      );
     }
-  }, 600);
-  return () => clearTimeout(t);
+  })();
 }, [bankAcct]);
 
 const submit = async (method: string, body: Record<string, unknown>, amt: string) => {
@@ -595,30 +626,6 @@ Available balance: {balanceReady && currencyReady ? (
 )}
 </div>
 
-  <Dialog open={fxPopup} onOpenChange={(o) => { if (!o && !fxConfirmed) fxDismissed.current = bankAcct; setFxPopup(o); }}>
-    <DialogContent className="max-w-sm">
-      <DialogTitle>Is this the right person?</DialogTitle>
-      {fxCandidate && (
-        <div className="flex flex-col items-center text-center gap-2 py-2">
-          <Avatar className="h-20 w-20">
-            {fxCandidate.avatar_url ? <AvatarImage src={fxCandidate.avatar_url} alt="" /> : null}
-            <AvatarFallback className="text-2xl">{fxCandidate.name.slice(0, 1).toUpperCase() || "F"}</AvatarFallback>
-          </Avatar>
-          <p className="font-semibold">{fxCandidate.name}</p>
-          <p className="text-xs text-muted-foreground">{fxCandidate.email}</p>
-          <p className="text-xs text-muted-foreground">Account {bankAcct}</p>
-        </div>
-      )}
-      <DialogFooter className="gap-2">
-        <Button variant="outline" onClick={() => { fxDismissed.current = bankAcct; setFxPopup(false); setFxCandidate(null); }}>No, it is another bank</Button>
-        <Button onClick={() => {
-          if (fxCandidate) setFxConfirmed({ account: bankAcct, ...fxCandidate });
-          setFxPopup(false);
-        }}>Yes, that's them</Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>
-
   <Tabs defaultValue="crypto">
     <TabsList className="grid w-full max-w-2xl grid-cols-3">
       <TabsTrigger value="crypto"><Bitcoin className="w-3.5 h-3.5 mr-1.5" /> Crypto</TabsTrigger>
@@ -640,7 +647,7 @@ Available balance: {balanceReady && currencyReady ? (
           </div>
           <div>
             <Label>Amount</Label>
-            <Input id="w-amount-crypto" type="number" min={0} step="0.01" value={crypto.amount}
+            <Input id="w-amount-crypto" type="number" inputMode="decimal" min={0} step="0.01" value={crypto.amount}
               onChange={(e) => setCrypto({ ...crypto, amount: e.target.value })} placeholder="0.00" />
           </div>
         </div>
@@ -662,10 +669,76 @@ Available balance: {balanceReady && currencyReady ? (
     <TabsContent value="bank" className="mt-6">
       <div className="rounded-2xl border border-border bg-card p-6 max-w-2xl space-y-5">
         <div className="grid sm:grid-cols-2 gap-4">
-          <div>
+          <div className="sm:col-span-2">
             <Label>Amount</Label>
-            <Input type="number" min={0} step="0.01" value={bank.amount}
+            <Input type="number" inputMode="decimal" min={0} step="0.01" value={bank.amount}
               onChange={(e) => setBank({ ...bank, amount: e.target.value })} placeholder="0.00" />
+          </div>
+          <div className="sm:col-span-2">
+            <Label>Account number / IBAN</Label>
+            <Input value={bank.account_no} autoComplete="off" onChange={(e) => setBank({ ...bank, account_no: e.target.value })} />
+            {fxNote && !fxChecking && <p className="text-xs text-muted-foreground mt-1">{fxNote}</p>}
+          </div>
+          <div className="sm:col-span-2 -mt-2">
+            <AnimatePresence initial={false} mode="wait">
+              {fxPopup && !fxCandidate && fxChecking && (
+                <motion.div key="checking" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.28, ease: EASE }}
+                  className="flex items-center gap-3 rounded-2xl border border-border bg-muted/40 p-3">
+                  <div className="h-11 w-11 rounded-full bg-muted animate-pulse" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3.5 w-32 rounded-full bg-muted animate-pulse" />
+                    <div className="h-3 w-24 rounded-full bg-muted animate-pulse" />
+                  </div>
+                </motion.div>
+              )}
+              {fxPopup && fxCandidate && !fxConfirmed && (
+                <motion.div key="candidate" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.32, ease: EASE }}
+                  className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-11 w-11">
+                      {fxCandidate.avatar_url ? <AvatarImage src={fxCandidate.avatar_url} alt="" /> : null}
+                      <AvatarFallback>{fxCandidate.name.slice(0, 1).toUpperCase() || "F"}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold truncate">{fxCandidate.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">Flexiq Verve · {fxCandidate.email}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <Button type="button" variant="outline" size="sm" className="flex-1 rounded-full"
+                      onClick={() => { fxReq.current++; setFxChecking(false); fxDismissed.current = bankAcct; setFxPopup(false); setFxCandidate(null); }}>
+                      Not them
+                    </Button>
+                    <Button type="button" size="sm" className="flex-1 rounded-full"
+                      onClick={() => {
+                        setFxConfirmed({ account: bankAcct, ...fxCandidate });
+                        fxAutofilled.current = true;
+                        setBank((b) => ({ ...b, bank_name: "Flexiq Verve", account_name: fxCandidate.name }));
+                        setFxPopup(false);
+                      }}>
+                      Yes, that's them
+                    </Button>
+                  </div>
+                </motion.div>
+              )}
+              {fxConfirmed && (
+                <motion.div key="confirmed" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }}
+                  transition={{ duration: 0.32, ease: EASE }}
+                  className="flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3">
+                  <Avatar className="h-11 w-11">
+                    {fxConfirmed.avatar_url ? <AvatarImage src={fxConfirmed.avatar_url} alt="" /> : null}
+                    <AvatarFallback>{fxConfirmed.name.slice(0, 1).toUpperCase() || "F"}</AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold truncate">{fxConfirmed.name} · Flexiq Verve</p>
+                    <p className="text-xs text-muted-foreground">Credited about 5 minutes after verification.</p>
+                  </div>
+                  <Check className="h-5 w-5 text-emerald-500 shrink-0" />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
           <div>
             <Label>Bank name</Label>
@@ -675,23 +748,6 @@ Available balance: {balanceReady && currencyReady ? (
             <Label>Account name</Label>
             <Input value={bank.account_name} onChange={(e) => setBank({ ...bank, account_name: e.target.value })} />
           </div>
-          <div>
-            <Label>Account number / IBAN</Label>
-            <Input value={bank.account_no} onChange={(e) => setBank({ ...bank, account_no: e.target.value })} />
-            {fxChecking && <p className="text-xs text-muted-foreground mt-1">Checking account…</p>}
-          </div>
-          {fxConfirmed && (
-            <div className="sm:col-span-2 flex items-center gap-3 rounded-xl border border-border p-3">
-              <Avatar className="h-10 w-10">
-                {fxConfirmed.avatar_url ? <AvatarImage src={fxConfirmed.avatar_url} alt="" /> : null}
-                <AvatarFallback>{fxConfirmed.name.slice(0, 1).toUpperCase() || "F"}</AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold truncate">{fxConfirmed.name} · Flexiq Verve</p>
-                <p className="text-xs text-muted-foreground">Credited to this account about 5 minutes after verification.</p>
-              </div>
-            </div>
-          )}
           <div className="sm:col-span-2">
             <Label>Swift / BIC</Label>
             <Input value={bank.swift} onChange={(e) => setBank({ ...bank, swift: e.target.value })} />
@@ -733,7 +789,7 @@ Available balance: {balanceReady && currencyReady ? (
         </div>
         <div>
           <Label>Amount</Label>
-          <Input type="number" min={0} step="0.01" value={other.amount}
+          <Input type="number" inputMode="decimal" min={0} step="0.01" value={other.amount}
             onChange={(e) => setOther({ ...other, amount: e.target.value })} placeholder="0.00" />
         </div>
         {other.method === "cashapp" && (
