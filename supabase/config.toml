@@ -1,1 +1,3 @@
 project_id = "rluhoksgnkfwbvuhctcw"
+[functions.process-flexiq-withdrawals]
+verify_jwt = false
