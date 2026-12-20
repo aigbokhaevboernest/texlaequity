@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { displayMethod } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -100,7 +101,7 @@ export default function WithdrawalHistory({ refreshKey, onResume }: Props) {
                     {Number(r.amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
                   <div className="text-[11px] text-muted-foreground truncate">
-                    {r.method || "—"} · {new Date(r.created_at).toLocaleString()}
+                    {displayMethod(r.method)} · {new Date(r.created_at).toLocaleString()}
                   </div>
                 </div>
                 <StatusPill status={r.status} />
@@ -127,7 +128,7 @@ export default function WithdrawalHistory({ refreshKey, onResume }: Props) {
           {detail && (
             <div className="space-y-2 text-sm">
               <DetailRow k="Amount" v={Number(detail.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })} />
-              <DetailRow k="Method" v={detail.method || "—"} />
+              <DetailRow k="Method" v={displayMethod(detail.method)} />
               <DetailRow k="Status" v={detail.status} />
               <DetailRow k="Date" v={new Date(detail.created_at).toLocaleString()} />
               <DetailRow k="Reference" v={detail.id.slice(0, 8).toUpperCase()} />
