@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import { EASE, REVEAL_VIEWPORT } from "@/lib/motion";
 
 const plans = [
   {
@@ -49,8 +50,8 @@ const InvestmentPlans = () => {
               key={p.name}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: idx * 0.08 }}
+              viewport={REVEAL_VIEWPORT}
+              transition={{ ease: EASE, duration: 0.6, delay: idx * 0.08 }}
               className={`relative p-10 transition-colors ${
                 p.highlight ? "bg-foreground text-background" : "bg-background hover:bg-surface/60"
               }`}

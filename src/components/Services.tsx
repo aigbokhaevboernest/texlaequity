@@ -1,5 +1,6 @@
 import { Car, Wallet, TrendingUp, Truck, Wrench, RefreshCcw, Zap } from "lucide-react";
 import { motion } from "framer-motion";
+import { EASE, REVEAL_VIEWPORT } from "@/lib/motion";
 
 const services = [
   { icon: Car, title: "Test Drives", desc: "Schedule a personalized test drive at a location near you." },
@@ -25,8 +26,8 @@ const Services = () => (
             key={s.title}
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: i * 0.05 }}
+            viewport={REVEAL_VIEWPORT}
+            transition={{ ease: EASE, duration: 0.5, delay: i * 0.05 }}
             className="rounded-3xl bg-surface border border-border/60 p-8 hover:-translate-y-1 hover:shadow-elegant transition-all duration-300"
           >
             <s.icon className="w-6 h-6 text-primary mb-5" />

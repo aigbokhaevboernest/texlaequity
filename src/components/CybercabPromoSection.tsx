@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
+import { EASE, REVEAL_VIEWPORT } from "@/lib/motion";
 import { ArrowRight, Rocket, Gauge, Zap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,7 +29,7 @@ export default function CybercabPromoSection() {
           initial={{ opacity: 0, y: 8 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 0.5 }}
+          transition={{ ease: EASE, duration: 0.5 }}
           className="label-mono text-[#b8862f] mb-2 text-[11px]"
         >
           The future of mobility is moving
@@ -38,7 +39,7 @@ export default function CybercabPromoSection() {
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 0.6, delay: 0.05 }}
+          transition={{ ease: EASE, duration: 0.6, delay: 0.05 }}
           className="font-display text-3xl md:text-5xl font-light text-foreground mb-3 tracking-[-0.02em]"
         >
           Cybercab Investment
@@ -48,7 +49,7 @@ export default function CybercabPromoSection() {
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
+          transition={{ ease: EASE, duration: 0.6, delay: 0.1 }}
           className="text-muted-foreground max-w-lg mx-auto mb-8 text-[14px] leading-relaxed"
         >
           Get exposure to Tesla's purpose-built autonomous ride-hailing vehicle, designed
@@ -93,7 +94,7 @@ export default function CybercabPromoSection() {
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 0.5, delay: 0.15 }}
+          transition={{ ease: EASE, duration: 0.5, delay: 0.15 }}
           className="mt-7"
         >
           <Button

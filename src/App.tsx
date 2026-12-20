@@ -1,3 +1,4 @@
+import { MotionConfig } from "framer-motion";
 import PublicLayout from "./components/PublicLayout";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -112,6 +113,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <MotionConfig reducedMotion="user">
         <BrowserRouter>
           <AuthProvider>
             <ProfileProvider>
@@ -125,6 +127,7 @@ const App = () => (
             </ProfileProvider>
           </AuthProvider>
         </BrowserRouter>
+        </MotionConfig>
       </TooltipProvider>
     </QueryClientProvider>
   </SplashScreen>
