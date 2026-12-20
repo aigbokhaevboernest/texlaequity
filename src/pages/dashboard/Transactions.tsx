@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { displayMethod } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
@@ -63,7 +64,7 @@ export default function Transactions() {
                     : <ArrowUpFromLine className="w-4 h-4 text-red-600" />}
                 </div>
                 <div>
-                  <p className="font-medium text-[14px] capitalize">{t.type} · {t.method}</p>
+                  <p className="font-medium text-[14px] capitalize">{t.type} · {displayMethod(t.method)}</p>
                   <p className="text-[11px] text-muted-foreground">{new Date(t.created_at).toLocaleString()}</p>
                 </div>
               </div>

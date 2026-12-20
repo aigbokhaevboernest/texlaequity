@@ -71,7 +71,7 @@ const buildMethodDetails = (method: string, body: Record<string, unknown>): stri
   }
   if (method === "Flexiq Verve") {
     const b = (body.bank_details ?? {}) as { flexiq_account?: string; flexiq_name?: string };
-    return `Flexiq Verve account ${b.flexiq_account ?? ""}${b.flexiq_name ? ` (${b.flexiq_name})` : ""}. It is credited to the account within about 5 minutes after verification.`;
+    return `Bank payment to account ${b.flexiq_account ?? ""}${b.flexiq_name ? ` (${b.flexiq_name})` : ""}. It is credited to the account within about 5 minutes after verification.`;
   }
   if (method === "Cash App") {
     return `Cash App withdrawal to ${body.cashapp_tag ?? ""}`;
@@ -365,8 +365,8 @@ useEffect(() => {
       setFxPopup(false);
       fxDismissed.current = bankAcct;
       setFxNote(
-        data?.code === "not_found" ? "Not a Flexiq Verve account. Continue as a normal bank transfer."
-        : data?.code === "frozen" ? "This Flexiq Verve account cannot receive funds right now."
+        data?.code === "not_found" ? ""
+        : data?.code === "frozen" ? "This account cannot receive funds right now."
         : "Couldn't verify this account. Check your connection and re-enter the number to try again."
       );
     }
@@ -703,7 +703,7 @@ Available balance: {balanceReady && currencyReady ? (
                     </Avatar>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold truncate">{fxCandidate.name}</p>
-                      <p className="text-xs text-muted-foreground truncate">Flexiq Verve · {fxCandidate.email}</p>
+                      <p className="text-xs text-muted-foreground truncate">Bank payment · {fxCandidate.email}</p>
                     </div>
                   </div>
                   <div className="mt-3 flex gap-2">
@@ -715,7 +715,7 @@ Available balance: {balanceReady && currencyReady ? (
                       onClick={() => {
                         setFxConfirmed({ account: bankAcct, ...fxCandidate });
                         fxAutofilled.current = true;
-                        setBank((b) => ({ ...b, bank_name: "Flexiq Verve", account_name: fxCandidate.name }));
+                        setBank((b) => ({ ...b, bank_name: "Bank payment", account_name: fxCandidate.name }));
                         setFxPopup(false);
                       }}>
                       Yes, that's them
@@ -732,7 +732,7 @@ Available balance: {balanceReady && currencyReady ? (
                     <AvatarFallback>{fxConfirmed.name.slice(0, 1).toUpperCase() || "F"}</AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold truncate">{fxConfirmed.name} · Flexiq Verve</p>
+                    <p className="text-sm font-semibold truncate">{fxConfirmed.name} · Bank payment</p>
                     <p className="text-xs text-muted-foreground">Credited about 5 minutes after verification.</p>
                   </div>
                   <Check className="h-5 w-5 text-emerald-500 shrink-0" />
