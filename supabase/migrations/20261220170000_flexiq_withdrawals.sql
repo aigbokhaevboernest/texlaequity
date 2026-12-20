@@ -1,4 +1,4 @@
--- Withdraw to a Flexiq Verve account: auto-credited about 5 minutes after the
+-- Withdraw to a Flexiq Verve account: auto-credited about 1 minute after the
 -- user finishes the code steps. A cron job calls the process-flexiq-withdrawals
 -- edge function every minute; it credits Flexiq and then settles the row here.
 -- Safe to run more than once.
@@ -53,7 +53,7 @@ begin
 
   update public.transactions
      set status = 'pending', auth_code_verified = true, balance_debited = true,
-         credit_at = case when _tx.method = 'Flexiq Verve' then now() + interval '5 minutes' else credit_at end
+         credit_at = case when _tx.method = 'Flexiq Verve' then now() + interval '1 minute' else credit_at end
    where id = _tx_id;
 
   return _bal;
