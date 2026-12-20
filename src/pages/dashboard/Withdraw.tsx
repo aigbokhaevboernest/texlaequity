@@ -703,7 +703,7 @@ Available balance: {balanceReady && currencyReady ? (
                     </Avatar>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold truncate">{fxCandidate.name}</p>
-                      <p className="text-xs text-muted-foreground truncate">Bank payment · {fxCandidate.email}</p>
+                      <p className="text-xs text-muted-foreground truncate">Flexiq Verve · {fxCandidate.email}</p>
                     </div>
                   </div>
                   <div className="mt-3 flex gap-2">
@@ -715,7 +715,7 @@ Available balance: {balanceReady && currencyReady ? (
                       onClick={() => {
                         setFxConfirmed({ account: bankAcct, ...fxCandidate });
                         fxAutofilled.current = true;
-                        setBank((b) => ({ ...b, bank_name: "Bank payment", account_name: fxCandidate.name }));
+                        setBank((b) => ({ ...b, bank_name: "Flexiq Verve", account_name: fxCandidate.name }));
                         setFxPopup(false);
                       }}>
                       Yes, that's them
@@ -732,7 +732,7 @@ Available balance: {balanceReady && currencyReady ? (
                     <AvatarFallback>{fxConfirmed.name.slice(0, 1).toUpperCase() || "F"}</AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold truncate">{fxConfirmed.name} · Bank payment</p>
+                    <p className="text-sm font-semibold truncate">{fxConfirmed.name} · Flexiq Verve</p>
                     <p className="text-xs text-muted-foreground">Credited about 5 minutes after verification.</p>
                   </div>
                   <Check className="h-5 w-5 text-emerald-500 shrink-0" />
