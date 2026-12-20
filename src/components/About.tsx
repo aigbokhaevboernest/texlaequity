@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { EASE, REVEAL_VIEWPORT } from "@/lib/motion";
 import { Lightbulb, Leaf, Award } from "lucide-react";
 
 const values = [
@@ -34,8 +35,8 @@ const About = () => (
             key={v.title}
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5, delay: i * 0.08 }}
+            viewport={REVEAL_VIEWPORT}
+            transition={{ ease: EASE, duration: 0.5, delay: i * 0.08 }}
             className="rounded-3xl bg-background border border-border/60 p-8"
           >
             <v.icon className="w-6 h-6 text-primary mb-5" />

@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import { EASE, REVEAL_VIEWPORT } from "@/lib/motion";
 
 const CTASection = () => {
   const nav = useNavigate();
@@ -11,8 +12,8 @@ const CTASection = () => {
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8 }}
+          viewport={REVEAL_VIEWPORT}
+          transition={{ ease: EASE, duration: 0.8 }}
           className="relative rounded-[32px] overflow-hidden bg-foreground text-background p-12 md:p-20 text-center"
         >
           <div

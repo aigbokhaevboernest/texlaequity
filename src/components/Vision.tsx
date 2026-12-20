@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { EASE, REVEAL_VIEWPORT } from "@/lib/motion";
 import elonMusk from "@/assets/elon-musk.jpeg";
 
 const Vision = () => {
@@ -9,8 +10,8 @@ const Vision = () => {
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7 }}
+          viewport={REVEAL_VIEWPORT}
+          transition={{ ease: EASE, duration: 0.7 }}
           className="relative rounded-xl overflow-hidden max-h-[280px] md:max-h-[420px] mx-auto w-full max-w-[320px] md:max-w-none"
         >
           <img
@@ -24,8 +25,8 @@ const Vision = () => {
         <motion.div
           initial={{ opacity: 0, x: 20 }}
           whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7, delay: 0.1 }}
+          viewport={REVEAL_VIEWPORT}
+          transition={{ ease: EASE, duration: 0.7, delay: 0.1 }}
           className="text-center md:text-left"
         >
           <p className="label-mono text-black/40 text-xs tracking-wider mb-3">

@@ -3,13 +3,13 @@ import { useLocation } from "react-router-dom";
 import Loader from "./Loader";
 
 const LOADER_MS = 700;
-const FLASH_MS = 250;
+const FADE_MS = 350;
 const AUTH_PATHS = ["/login", "/signup", "/forgot-password", "/reset-password"];
 
 export default function PageTransition({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [showLoader, setShowLoader] = useState(false);
-  const [showFlash, setShowFlash] = useState(false);
+  const [loaderLeaving, setLoaderLeaving] = useState(false);
   const prevPathRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function PageTransition({ children }: { children: ReactNode }) {
     // from outside (e.g. login) or navigating within the dashboard.
     if (isDashboardRoute) {
       setShowLoader(false);
-      setShowFlash(false);
+      setLoaderLeaving(false);
       return;
     }
 
@@ -38,22 +38,37 @@ export default function PageTransition({ children }: { children: ReactNode }) {
 
     if (skipLoader) {
       setShowLoader(false);
+      setLoaderLeaving(false);
       return;
     }
 
+    // Always start each page at the top, so the new page never appears
+    // half-scrolled underneath the loader.
+    window.scrollTo(0, 0);
+
+    // Show the loader, then fade it out (instead of cutting it) so the page
+    // underneath is revealed smoothly.
     setShowLoader(true);
-    const t = window.setTimeout(() => setShowLoader(false), LOADER_MS);
-    return () => window.clearTimeout(t);
+    setLoaderLeaving(false);
+    const fade = window.setTimeout(() => setLoaderLeaving(true), LOADER_MS);
+    const done = window.setTimeout(() => {
+      setShowLoader(false);
+      setLoaderLeaving(false);
+    }, LOADER_MS + FADE_MS);
+    return () => {
+      window.clearTimeout(fade);
+      window.clearTimeout(done);
+    };
   }, [location.pathname]);
 
   return (
     <>
       {children}
-      {showFlash && (
-        <div className="fixed inset-0 z-[9999] bg-white animate-[flash_0.25s_ease-out]" />
-      )}
       {showLoader && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background">
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-background transition-opacity ease-out"
+          style={{ opacity: loaderLeaving ? 0 : 1, transitionDuration: `${FADE_MS}ms`, pointerEvents: loaderLeaving ? "none" : "auto" }}
+        >
           <Loader />
         </div>
       )}

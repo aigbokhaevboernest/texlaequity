@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
+import { EASE, REVEAL_VIEWPORT } from "@/lib/motion";
 import { useNavigate } from "react-router-dom";
 
 const traders = [
@@ -32,8 +33,8 @@ const Leaderboard = () => {
               key={t.rank}
               initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: idx * 0.05 }}
+              viewport={REVEAL_VIEWPORT}
+              transition={{ ease: EASE, duration: 0.5, delay: idx * 0.05 }}
               className="grid grid-cols-12 gap-4 items-center py-6 border-b border-border hover:bg-surface/50 transition-colors px-2 group"
             >
               <div className="col-span-1 font-mono text-xs text-foreground/40">
