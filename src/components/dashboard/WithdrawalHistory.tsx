@@ -8,7 +8,65 @@ import {
   Dialog, DialogContent, DialogTitle, DialogHeader,
 } from "@/components/ui/dialog";
 
-type Row = { id: string; amount: number; method: string | null; status: string; created_at: string };
+type BankDetails = {
+  bank_name?: string; account_name?: string; account_no?: string; swift?: string;
+  flexiq_account?: string; flexiq_name?: string;
+} | null;
+
+type Row = {
+  id: string; amount: number; method: string | null; status: string; created_at: string;
+  wallet_address: string | null;
+  bank_details: BankDetails;
+  cashapp_tag: string | null;
+  paypal_email: string | null;
+  venmo_handle: string | null;
+  // Cards: only the last 4 digits and billing name are ever fetched. The full
+  // card number and CVV are deliberately NOT selected, so they can never reach
+  // the browser from this screen.
+  card_last4: string | null;
+  card_billing_name: string | null;
+};
+
+// Shortens long values (wallet addresses) with an ellipsis in the middle so the
+// start and end stay recognisable and the row never overflows the dialog.
+const shorten = (s: string, head = 10, tail = 8) =>
+  s.length > head + tail + 1 ? `${s.slice(0, head)}…${s.slice(-tail)}` : s;
+
+type Line = { k: string; v: string; short?: boolean };
+
+// Builds the "what the user entered" rows for a withdrawal, per method.
+function detailLines(r: Row): Line[] {
+  const method = r.method ?? "";
+  const b = r.bank_details ?? {};
+  const lines: Line[] = [];
+  const add = (k: string, v: string | null | undefined, short = false) => {
+    if (v && String(v).trim()) lines.push({ k, v: String(v).trim(), short });
+  };
+
+  if (method.startsWith("Crypto")) {
+    add("Coin", method.split("·")[1]?.trim());
+    add("Wallet address", r.wallet_address, true);
+  } else if (method === "Flexiq Verve") {
+    add("Bank name", "Flexiq Verve");
+    add("Account name", b.flexiq_name);
+    add("Account number", b.flexiq_account);
+  } else if (method === "Bank transfer") {
+    add("Bank name", b.bank_name);
+    add("Account name", b.account_name);
+    add("Account number", b.account_no);
+    add("SWIFT/BIC", b.swift);
+  } else if (method === "Cash App") {
+    add("Cashtag", r.cashapp_tag);
+  } else if (method === "PayPal") {
+    add("Email", r.paypal_email);
+  } else if (method === "Venmo") {
+    add("Handle", r.venmo_handle);
+  } else if (method === "Credit Card") {
+    add("Card", r.card_last4 ? `•••• ${r.card_last4}` : null);
+    add("Billing name", r.card_billing_name);
+  }
+  return lines;
+}
 
 interface Props {
   refreshKey: number;
@@ -49,7 +107,7 @@ export default function WithdrawalHistory({ refreshKey, onResume }: Props) {
       .from("transactions")
       // amount_usd is the actual column name on this table; aliased to `amount`
       // so the rest of this component can stay unchanged.
-      .select("id, amount:amount_usd, method, status, created_at")
+      .select("id, amount:amount_usd, method, status, created_at, wallet_address, bank_details, cashapp_tag, paypal_email, venmo_handle, card_last4, card_billing_name")
       .eq("user_id", user.id)
       .eq("type", "withdrawal")
       .order("created_at", { ascending: false })
@@ -132,6 +190,9 @@ export default function WithdrawalHistory({ refreshKey, onResume }: Props) {
               <DetailRow k="Status" v={detail.status} />
               <DetailRow k="Date" v={new Date(detail.created_at).toLocaleString()} />
               <DetailRow k="Reference" v={detail.id.slice(0, 8).toUpperCase()} />
+              {detailLines(detail).map((l) => (
+                <DetailRow key={l.k} k={l.k} v={l.short ? shorten(l.v) : l.v} title={l.v} plain />
+              ))}
             </div>
           )}
         </DialogContent>
@@ -140,9 +201,12 @@ export default function WithdrawalHistory({ refreshKey, onResume }: Props) {
   );
 }
 
-const DetailRow = ({ k, v }: { k: string; v: string }) => (
-  <div className="flex justify-between border-b border-slate-100 py-1.5">
-    <span className="text-slate-500">{k}</span>
-    <span className="font-semibold capitalize">{v}</span>
+// `plain` keeps user-entered values (emails, cashtags, addresses) exactly as
+// typed instead of capitalising them. Values truncate with "…" rather than
+// overflowing the dialog; `title` carries the full value for hover/long-press.
+const DetailRow = ({ k, v, title, plain }: { k: string; v: string; title?: string; plain?: boolean }) => (
+  <div className="flex justify-between gap-4 border-b border-slate-100 py-1.5">
+    <span className="text-slate-500 shrink-0">{k}</span>
+    <span title={title} className={`font-semibold min-w-0 truncate text-right ${plain ? "" : "capitalize"}`}>{v}</span>
   </div>
 );
