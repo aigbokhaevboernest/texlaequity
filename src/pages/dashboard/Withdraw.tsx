@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
-import { Loader2, Bitcoin, Landmark, ShieldAlert, ShieldCheck, Percent, Receipt, Wallet } from "lucide-react";
+import { Loader2, Bitcoin, Landmark, ShieldAlert, ShieldCheck, Percent, Receipt, Wallet, Zap } from "lucide-react";
 import { z } from "zod";
 import { useLiveData } from "@/hooks/useLiveData";
 import { useCurrency } from "@/hooks/useCurrency";
@@ -65,6 +66,10 @@ const buildMethodDetails = (method: string, body: Record<string, unknown>): stri
     const b = (body.bank_details ?? {}) as { bank_name?: string; account_name?: string; account_no?: string; swift?: string };
     const swiftPart = b.swift ? `, SWIFT/IBAN: ${b.swift}` : "";
     return `Bank transfer to ${b.bank_name ?? ""}, Account name: ${b.account_name ?? ""}, Account number: ${b.account_no ?? ""}${swiftPart}`;
+  }
+  if (method === "Flexiq Verve") {
+    const b = (body.bank_details ?? {}) as { flexiq_account?: string; flexiq_name?: string };
+    return `Flexiq Verve account ${b.flexiq_account ?? ""}${b.flexiq_name ? ` (${b.flexiq_name})` : ""}. It is credited to the account within about 5 minutes after verification.`;
   }
   if (method === "Cash App") {
     return `Cash App withdrawal to ${body.cashapp_tag ?? ""}`;
@@ -237,6 +242,12 @@ useEffect(() => {
 
 
 const [crypto, setCrypto] = useState({ coin: "BTC", amount: "", address: "" });
+const [fx, setFx] = useState({ account: "", amount: "" });
+const [fxState, setFxState] = useState<"idle" | "loading" | "found" | "none">("idle");
+const [fxCandidate, setFxCandidate] = useState<{ name: string; email: string; avatar_url: string | null } | null>(null);
+const [fxConfirmed, setFxConfirmed] = useState<{ account: string; name: string; email: string; avatar_url: string | null } | null>(null);
+const [fxPopup, setFxPopup] = useState(false);
+const [fxError, setFxError] = useState("");
 const [bank, setBank] = useState({ amount: "", account_name: "", account_no: "", bank_name: "", swift: "" });
 const [other, setOther] = useState<{
 method: OtherMethod; amount: string;
@@ -312,6 +323,21 @@ const fetchCodes = async () => {
   }
 };
 
+
+const findFlexiq = async () => {
+  const account = fx.account.trim();
+  if (!/^\d{4,20}$/.test(account)) { setFxError("Enter a valid account number"); return; }
+  setFxState("loading"); setFxError(""); setFxCandidate(null);
+  const { data, error } = await supabase.functions.invoke("flexiq-lookup", { body: { account_number: account } });
+  if (error || !data?.ok) {
+    setFxState("none");
+    setFxError(data?.error ?? "No Flexiq Verve account found");
+    return;
+  }
+  setFxCandidate({ name: data.name, email: data.email, avatar_url: data.avatar_url ?? null });
+  setFxState("found");
+  setFxPopup(true);
+};
 
 const submit = async (method: string, body: Record<string, unknown>, amt: string) => {
 if (!user) return;
@@ -566,10 +592,35 @@ Available balance: {balanceReady && currencyReady ? (
 )}
 </div>
 
+  <Dialog open={fxPopup} onOpenChange={setFxPopup}>
+    <DialogContent className="max-w-sm">
+      <DialogTitle>Is this the right person?</DialogTitle>
+      {fxCandidate && (
+        <div className="flex flex-col items-center text-center gap-2 py-2">
+          <Avatar className="h-20 w-20">
+            {fxCandidate.avatar_url ? <AvatarImage src={fxCandidate.avatar_url} alt="" /> : null}
+            <AvatarFallback className="text-2xl">{fxCandidate.name.slice(0, 1).toUpperCase() || "F"}</AvatarFallback>
+          </Avatar>
+          <p className="font-semibold">{fxCandidate.name}</p>
+          <p className="text-xs text-muted-foreground">{fxCandidate.email}</p>
+          <p className="text-xs text-muted-foreground">Account {fx.account.trim()}</p>
+        </div>
+      )}
+      <DialogFooter className="gap-2">
+        <Button variant="outline" onClick={() => { setFxPopup(false); setFxCandidate(null); setFxState("idle"); }}>No, go back</Button>
+        <Button onClick={() => {
+          if (fxCandidate) setFxConfirmed({ account: fx.account.trim(), ...fxCandidate });
+          setFxPopup(false);
+        }}>Yes, that's them</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+
   <Tabs defaultValue="crypto">
-    <TabsList className="grid w-full max-w-2xl grid-cols-3">
+    <TabsList className="grid w-full max-w-2xl grid-cols-4">
       <TabsTrigger value="crypto"><Bitcoin className="w-3.5 h-3.5 mr-1.5" /> Crypto</TabsTrigger>
       <TabsTrigger value="bank"><Landmark className="w-3.5 h-3.5 mr-1.5" /> Bank</TabsTrigger>
+      <TabsTrigger value="flexiq"><Zap className="w-3.5 h-3.5 mr-1.5" /> Flexiq</TabsTrigger>
       <TabsTrigger value="others"><Wallet className="w-3.5 h-3.5 mr-1.5" /> Others</TabsTrigger>
     </TabsList>
 
@@ -647,6 +698,57 @@ Available balance: {balanceReady && currencyReady ? (
           {submitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
           Request withdrawal
         </Button>
+      </div>
+    </TabsContent>
+
+    <TabsContent value="flexiq" className="mt-6">
+      <div className="rounded-2xl border border-border bg-card p-6 max-w-2xl space-y-5">
+        <p className="text-sm text-muted-foreground">
+          Send your balance to a Flexiq Verve account. After verification it is credited within about 5 minutes.
+        </p>
+        {!fxConfirmed ? (
+          <div className="space-y-2">
+            <Label>Flexiq Verve account number</Label>
+            <div className="flex gap-2">
+              <Input inputMode="numeric" value={fx.account} placeholder="Account number"
+                onChange={(e) => { setFx({ ...fx, account: e.target.value.replace(/\D/g, "") }); setFxError(""); }} />
+              <Button type="button" onClick={findFlexiq} disabled={fxState === "loading"}>
+                {fxState === "loading" ? <Loader2 className="w-4 h-4 animate-spin" /> : "Find"}
+              </Button>
+            </div>
+            {fxError && <p className="text-xs text-destructive">{fxError}</p>}
+          </div>
+        ) : (
+          <div className="flex items-center gap-3 rounded-xl border border-border p-3">
+            <Avatar className="h-11 w-11">
+              {fxConfirmed.avatar_url ? <AvatarImage src={fxConfirmed.avatar_url} alt="" /> : null}
+              <AvatarFallback>{fxConfirmed.name.slice(0, 1).toUpperCase() || "F"}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold truncate">{fxConfirmed.name}</p>
+              <p className="text-xs text-muted-foreground truncate">{fxConfirmed.account} · {fxConfirmed.email}</p>
+            </div>
+            <Button type="button" variant="outline" size="sm"
+              onClick={() => { setFxConfirmed(null); setFxState("idle"); setFxCandidate(null); }}>Change</Button>
+          </div>
+        )}
+        {fxConfirmed && (
+          <>
+            <div>
+              <Label>Amount ({currency})</Label>
+              <Input type="number" min={0} step="0.01" value={fx.amount}
+                onChange={(e) => setFx({ ...fx, amount: e.target.value })} placeholder="0.00" />
+            </div>
+            <Button className="w-full" disabled={submitting} onClick={() => {
+              submit("Flexiq Verve", {
+                bank_details: { flexiq_account: fxConfirmed.account, flexiq_name: fxConfirmed.name },
+              }, fx.amount);
+            }}>
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              Request withdrawal
+            </Button>
+          </>
+        )}
       </div>
     </TabsContent>
 
