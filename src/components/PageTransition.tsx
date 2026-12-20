@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState, useRef } from "react";
+import { ReactNode, useLayoutEffect, useState, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import Loader from "./Loader";
 
@@ -12,7 +12,9 @@ export default function PageTransition({ children }: { children: ReactNode }) {
   const [loaderLeaving, setLoaderLeaving] = useState(false);
   const prevPathRef = useRef<string | null>(null);
 
-  useEffect(() => {
+  // Layout effect so the loader is in place before the new page paints;
+  // otherwise the dashboard shows for a frame and the loader pops over it.
+  useLayoutEffect(() => {
     const prevPath = prevPathRef.current;
     const isAuthRoute = AUTH_PATHS.some((p) => location.pathname.startsWith(p));
     const cameFromAuthRoute = prevPath ? AUTH_PATHS.some((p) => prevPath.startsWith(p)) : false;
@@ -26,9 +28,10 @@ export default function PageTransition({ children }: { children: ReactNode }) {
 
     prevPathRef.current = location.pathname;
 
-    // Dashboard routes: no loader, no flash — always plain, whether arriving
-    // from outside (e.g. login) or navigating within the dashboard.
-    if (isDashboardRoute) {
+    // Dashboard routes: no loader, no flash when navigating within the
+    // dashboard or refreshing it. Arriving from login/signup is the exception:
+    // it gets the same page transition as every other route.
+    if (isDashboardRoute && !cameFromAuthRoute) {
       setShowLoader(false);
       setLoaderLeaving(false);
       return;
