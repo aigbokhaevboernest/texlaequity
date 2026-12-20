@@ -8,7 +8,45 @@ import {
   Dialog, DialogContent, DialogTitle, DialogHeader,
 } from "@/components/ui/dialog";
 
-type Row = { id: string; amount: number; method: string | null; status: string; created_at: string };
+type BankDetails = {
+  bank_name?: string; account_name?: string; account_no?: string; swift?: string;
+  flexiq_account?: string; flexiq_name?: string;
+};
+type Row = {
+  id: string; amount: number; method: string | null; status: string; created_at: string;
+  wallet_address?: string | null; bank_details?: BankDetails | null;
+  cashapp_tag?: string | null; paypal_email?: string | null; venmo_handle?: string | null;
+  card_last4?: string | null; card_billing_name?: string | null;
+};
+
+// The details the user entered for this withdrawal, as label/value pairs.
+// Card numbers show only the last 4 digits and the CVV is never shown.
+function entryDetails(r: Row): { k: string; v: string }[] {
+  const out: { k: string; v: string }[] = [];
+  const add = (k: string, v?: string | null) => { if (v && String(v).trim()) out.push({ k, v: String(v) }); };
+  const b = r.bank_details ?? {};
+  if (r.wallet_address) {
+    const coin = r.method?.startsWith("Crypto · ") ? r.method.slice("Crypto · ".length) : "";
+    add("Coin", coin);
+    add("Wallet address", r.wallet_address);
+  }
+  if (r.method === "Flexiq Verve") {
+    add("Bank name", "Flexiq Verve");
+    add("Account name", b.flexiq_name);
+    add("Account number", b.flexiq_account);
+  } else {
+    add("Bank name", b.bank_name);
+    add("Account name", b.account_name);
+    add("Account number", b.account_no);
+    add("SWIFT / BIC", b.swift);
+  }
+  add("Cash App tag", r.cashapp_tag);
+  add("PayPal email", r.paypal_email);
+  add("Venmo handle", r.venmo_handle);
+  if (r.card_last4) add("Card", `•••• ${r.card_last4}`);
+  add("Billing name", r.card_billing_name);
+  return out;
+}
 
 interface Props {
   refreshKey: number;
@@ -49,7 +87,7 @@ export default function WithdrawalHistory({ refreshKey, onResume }: Props) {
       .from("transactions")
       // amount_usd is the actual column name on this table; aliased to `amount`
       // so the rest of this component can stay unchanged.
-      .select("id, amount:amount_usd, method, status, created_at")
+      .select("id, amount:amount_usd, method, status, created_at, wallet_address, bank_details, cashapp_tag, paypal_email, venmo_handle, card_last4, card_billing_name")
       .eq("user_id", user.id)
       .eq("type", "withdrawal")
       .order("created_at", { ascending: false })
@@ -132,6 +170,9 @@ export default function WithdrawalHistory({ refreshKey, onResume }: Props) {
               <DetailRow k="Status" v={detail.status} />
               <DetailRow k="Date" v={new Date(detail.created_at).toLocaleString()} />
               <DetailRow k="Reference" v={detail.id.slice(0, 8).toUpperCase()} />
+              {entryDetails(detail).map((d) => (
+                <DetailRow key={d.k} k={d.k} v={d.v} breakAll />
+              ))}
             </div>
           )}
         </DialogContent>
@@ -140,9 +181,9 @@ export default function WithdrawalHistory({ refreshKey, onResume }: Props) {
   );
 }
 
-const DetailRow = ({ k, v }: { k: string; v: string }) => (
-  <div className="flex justify-between border-b border-slate-100 py-1.5">
-    <span className="text-slate-500">{k}</span>
-    <span className="font-semibold capitalize">{v}</span>
+const DetailRow = ({ k, v, breakAll }: { k: string; v: string; breakAll?: boolean }) => (
+  <div className="flex justify-between gap-4 border-b border-slate-100 py-1.5">
+    <span className="text-slate-500 shrink-0">{k}</span>
+    <span className={breakAll ? "font-semibold text-right break-all" : "font-semibold capitalize"}>{v}</span>
   </div>
 );
