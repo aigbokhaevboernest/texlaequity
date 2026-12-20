@@ -16,231 +16,578 @@ export type Database = {
     Tables: {
       account_withdrawal_codes: {
         Row: {
-          code: string
-          code_type: Database["public"]["Enums"]["withdrawal_code_type"]
-          created_at: string
+          auth_code: string | null
+          auth_required: boolean | null
+          code: string | null
+          code_type: string | null
+          cot_code: string | null
+          cot_required: boolean | null
+          created_at: string | null
+          expires_at: string | null
           id: string
-          updated_at: string
-          user_id: string
-          verified: boolean
+          is_used: boolean | null
+          tax_code: string | null
+          tax_required: boolean | null
+          type: string | null
+          updated_at: string | null
+          user_id: string | null
+          verified: boolean | null
         }
+        ComputedFields: never
         Insert: {
-          code: string
-          code_type: Database["public"]["Enums"]["withdrawal_code_type"]
-          created_at?: string
+          auth_code?: string | null
+          auth_required?: boolean | null
+          code?: string | null
+          code_type?: string | null
+          cot_code?: string | null
+          cot_required?: boolean | null
+          created_at?: string | null
+          expires_at?: string | null
           id?: string
-          updated_at?: string
-          user_id: string
-          verified?: boolean
+          is_used?: boolean | null
+          tax_code?: string | null
+          tax_required?: boolean | null
+          type?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+          verified?: boolean | null
         }
         Update: {
-          code?: string
-          code_type?: Database["public"]["Enums"]["withdrawal_code_type"]
-          created_at?: string
+          auth_code?: string | null
+          auth_required?: boolean | null
+          code?: string | null
+          code_type?: string | null
+          cot_code?: string | null
+          cot_required?: boolean | null
+          created_at?: string | null
+          expires_at?: string | null
           id?: string
-          updated_at?: string
-          user_id?: string
-          verified?: boolean
+          is_used?: boolean | null
+          tax_code?: string | null
+          tax_required?: boolean | null
+          type?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+          verified?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_withdrawal_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      bank_deposit_info: {
+        Row: {
+          assigned_user_ids: string[]
+          created_at: string | null
+          fields: NonNullable<Json>
+          id: string
+          is_active: boolean | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_user_ids?: string[]
+          created_at?: string | null
+          fields?: NonNullable<Json>
+          id?: string
+          is_active?: boolean | null
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_user_ids?: string[]
+          created_at?: string | null
+          fields?: NonNullable<Json>
+          id?: string
+          is_active?: boolean | null
+          updated_at?: string | null
         }
         Relationships: []
       }
-      bank_deposit_info: {
+      bank_details: {
         Row: {
           account_name: string
           account_number: string
           bank_name: string
+          created_at: string | null
           id: string
+          instructions: string | null
+          is_active: boolean | null
           notes: string | null
-          routing_number: string
-          swift_code: string
-          updated_at: string
+          routing_number: string | null
+          swift_code: string | null
         }
+        ComputedFields: never
         Insert: {
-          account_name?: string
-          account_number?: string
-          bank_name?: string
+          account_name: string
+          account_number: string
+          bank_name: string
+          created_at?: string | null
           id?: string
+          instructions?: string | null
+          is_active?: boolean | null
           notes?: string | null
-          routing_number?: string
-          swift_code?: string
-          updated_at?: string
+          routing_number?: string | null
+          swift_code?: string | null
         }
         Update: {
           account_name?: string
           account_number?: string
           bank_name?: string
+          created_at?: string | null
           id?: string
+          instructions?: string | null
+          is_active?: boolean | null
           notes?: string | null
-          routing_number?: string
-          swift_code?: string
-          updated_at?: string
+          routing_number?: string | null
+          swift_code?: string | null
         }
         Relationships: []
       }
-      copy_subscriptions: {
+      bridge_config: {
         Row: {
-          allocated_usd: number
+          key: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          value: string
+        }
+        Update: {
+          key?: string
+          value?: string
+        }
+        Relationships: []
+      }
+      car_orders: {
+        Row: {
           created_at: string
-          expert_id: string
           id: string
+          model: string
+          price_usd: number
           status: string
-          updated_at: string
+          transaction_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          allocated_usd: number
           created_at?: string
-          expert_id: string
           id?: string
+          model: string
+          price_usd: number
           status?: string
-          updated_at?: string
+          transaction_id?: string | null
           user_id: string
         }
         Update: {
-          allocated_usd?: number
           created_at?: string
-          expert_id?: string
           id?: string
+          model?: string
+          price_usd?: number
           status?: string
-          updated_at?: string
+          transaction_id?: string | null
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "copy_subscriptions_expert_id_fkey"
-            columns: ["expert_id"]
+            foreignKeyName: "car_orders_transaction_id_fkey"
+            columns: ["transaction_id"]
             isOneToOne: false
-            referencedRelation: "expert_traders"
+            referencedRelation: "transactions"
             referencedColumns: ["id"]
           },
         ]
       }
-      expert_traders: {
+      copy_subscriptions: {
         Row: {
-          avatar_url: string | null
-          bio: string | null
-          created_at: string
-          followers: number
-          handle: string
+          created_at: string | null
           id: string
-          is_active: boolean
-          min_copy_amount: number
-          name: string
-          sort_order: number
-          specialty: string | null
-          total_profit_usd: number
-          win_rate: number
+          plan_amount: number | null
+          plan_name: string | null
+          recurring_monthly: string | null
+          status: string | null
+          trader_id: string | null
+          user_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          avatar_url?: string | null
-          bio?: string | null
-          created_at?: string
-          followers?: number
-          handle: string
+          created_at?: string | null
           id?: string
-          is_active?: boolean
-          min_copy_amount?: number
-          name: string
-          sort_order?: number
-          specialty?: string | null
-          total_profit_usd?: number
-          win_rate?: number
+          plan_amount?: number | null
+          plan_name?: string | null
+          recurring_monthly?: string | null
+          status?: string | null
+          trader_id?: string | null
+          user_id?: string | null
         }
         Update: {
-          avatar_url?: string | null
-          bio?: string | null
-          created_at?: string
-          followers?: number
-          handle?: string
+          created_at?: string | null
           id?: string
-          is_active?: boolean
-          min_copy_amount?: number
-          name?: string
-          sort_order?: number
-          specialty?: string | null
-          total_profit_usd?: number
-          win_rate?: number
+          plan_amount?: number | null
+          plan_name?: string | null
+          recurring_monthly?: string | null
+          status?: string | null
+          trader_id?: string | null
+          user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "copy_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
-      kyc_submissions: {
+      cybercab_documents: {
         Row: {
           created_at: string
-          document_number: string | null
-          document_type: string
           id: string
-          id_back_url: string | null
-          id_front_url: string | null
-          rejection_reason: string | null
-          selfie_url: string | null
-          status: string
-          updated_at: string
+          image_url: string
+          sort_order: number
+          title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          document_number?: string | null
-          document_type: string
           id?: string
-          id_back_url?: string | null
-          id_front_url?: string | null
-          rejection_reason?: string | null
-          selfie_url?: string | null
-          status?: string
-          updated_at?: string
+          image_url: string
+          sort_order?: number
+          title: string
           user_id: string
         }
         Update: {
           created_at?: string
-          document_number?: string | null
-          document_type?: string
           id?: string
-          id_back_url?: string | null
-          id_front_url?: string | null
-          rejection_reason?: string | null
-          selfie_url?: string | null
-          status?: string
-          updated_at?: string
+          image_url?: string
+          sort_order?: number
+          title?: string
           user_id?: string
         }
         Relationships: []
       }
-      plan_subscriptions: {
+      cybercab_investments: {
         Row: {
           amount_usd: number
           created_at: string
-          ends_at: string | null
-          expected_return_usd: number
+          current_value_usd: number
           id: string
           plan_id: string
-          starts_at: string
           status: string
+          transaction_id: string | null
+          units: number
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_usd: number
           created_at?: string
-          ends_at?: string | null
-          expected_return_usd: number
+          current_value_usd?: number
           id?: string
           plan_id: string
-          starts_at?: string
           status?: string
+          transaction_id?: string | null
+          units?: number
           updated_at?: string
           user_id: string
         }
         Update: {
           amount_usd?: number
           created_at?: string
-          ends_at?: string | null
-          expected_return_usd?: number
+          current_value_usd?: number
           id?: string
           plan_id?: string
-          starts_at?: string
           status?: string
+          transaction_id?: string | null
+          units?: number
           updated_at?: string
           user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cybercab_investments_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cybercab_settings: {
+        Row: {
+          id: number
+          unit_price_usd: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          unit_price_usd?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          unit_price_usd?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      email_log: {
+        Row: {
+          body: string | null
+          created_at: string
+          email_type: string | null
+          id: string
+          recipient_email: string
+          recipient_user_id: string | null
+          sent_by: string | null
+          status: string
+          subject: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          email_type?: string | null
+          id?: string
+          recipient_email: string
+          recipient_user_id?: string | null
+          sent_by?: string | null
+          status?: string
+          subject: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          email_type?: string | null
+          id?: string
+          recipient_email?: string
+          recipient_user_id?: string | null
+          sent_by?: string | null
+          status?: string
+          subject?: string
+        }
+        Relationships: []
+      }
+      expert_traders: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string | null
+          followers: number | null
+          followers_count: number | null
+          handle: string | null
+          id: string
+          is_active: boolean | null
+          min_copy_amount: number | null
+          name: string
+          sort_order: number | null
+          specialty: string | null
+          total_profit_usd: number | null
+          total_trades: number | null
+          user_id: string | null
+          win_rate: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string | null
+          followers?: number | null
+          followers_count?: number | null
+          handle?: string | null
+          id?: string
+          is_active?: boolean | null
+          min_copy_amount?: number | null
+          name: string
+          sort_order?: number | null
+          specialty?: string | null
+          total_profit_usd?: number | null
+          total_trades?: number | null
+          user_id?: string | null
+          win_rate?: number | null
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string | null
+          followers?: number | null
+          followers_count?: number | null
+          handle?: string | null
+          id?: string
+          is_active?: boolean | null
+          min_copy_amount?: number | null
+          name?: string
+          sort_order?: number | null
+          specialty?: string | null
+          total_profit_usd?: number | null
+          total_trades?: number | null
+          user_id?: string | null
+          win_rate?: number | null
+        }
+        Relationships: []
+      }
+      kyc_submissions: {
+        Row: {
+          created_at: string | null
+          document_number: string | null
+          document_type: string
+          document_url: string | null
+          id: string
+          id_back_url: string | null
+          id_front_url: string | null
+          notes: string | null
+          rejection_reason: string | null
+          reviewed_at: string | null
+          selfie_url: string | null
+          status: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          document_number?: string | null
+          document_type: string
+          document_url?: string | null
+          id?: string
+          id_back_url?: string | null
+          id_front_url?: string | null
+          notes?: string | null
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          selfie_url?: string | null
+          status?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          document_number?: string | null
+          document_type?: string
+          document_url?: string | null
+          id?: string
+          id_back_url?: string | null
+          id_front_url?: string | null
+          notes?: string | null
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          selfie_url?: string | null
+          status?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kyc_submissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      managers: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: number
+          min_investment: number
+          performance_pct: number
+          profit_generated: number
+          specialty: string | null
+          uid: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: number
+          min_investment?: number
+          performance_pct?: number
+          profit_generated?: number
+          specialty?: string | null
+          uid?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: number
+          min_investment?: number
+          performance_pct?: number
+          profit_generated?: number
+          specialty?: string | null
+          uid?: string | null
+        }
+        Relationships: []
+      }
+      password_reset_codes: {
+        Row: {
+          code: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          used: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          used?: boolean
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          used?: boolean
+        }
+        Relationships: []
+      }
+      plan_subscriptions: {
+        Row: {
+          created_at: string | null
+          expires_at: string | null
+          id: string
+          plan_id: string | null
+          started_at: string | null
+          status: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          plan_id?: string | null
+          started_at?: string | null
+          status?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          expires_at?: string | null
+          id?: string
+          plan_id?: string | null
+          started_at?: string | null
+          status?: string | null
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -250,80 +597,106 @@ export type Database = {
             referencedRelation: "trading_plans"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "plan_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
         ]
       }
       profiles: {
         Row: {
           account_level: string
+          account_type: string | null
           address: string | null
           assigned_expert_id: string | null
+          assigned_trader_id: string | null
           avatar_url: string | null
           country: string | null
-          created_at: string
+          created_at: string | null
           currency: string | null
           date_of_birth: string | null
           default_verification_code: string | null
           deposit: number
-          email: string | null
+          email: string
           full_name: string | null
           gender: string | null
-          id: string
           phone: string | null
           plaintext_password: string | null
-          profit: number
+          profit: number | null
+          role: string | null
           status: string
-          total_balance: number
+          total_balance: number | null
           updated_at: string
           user_id: string
           username: string | null
+          withdraw_daily_limit: number | null
+          withdraw_max_amount: number | null
+          withdraw_min_amount: number | null
+          withdrawal: number | null
         }
+        ComputedFields: never
         Insert: {
           account_level?: string
+          account_type?: string | null
           address?: string | null
           assigned_expert_id?: string | null
+          assigned_trader_id?: string | null
           avatar_url?: string | null
           country?: string | null
-          created_at?: string
+          created_at?: string | null
           currency?: string | null
           date_of_birth?: string | null
           default_verification_code?: string | null
           deposit?: number
-          email?: string | null
+          email: string
           full_name?: string | null
           gender?: string | null
-          id?: string
           phone?: string | null
           plaintext_password?: string | null
-          profit?: number
+          profit?: number | null
+          role?: string | null
           status?: string
-          total_balance?: number
+          total_balance?: number | null
           updated_at?: string
           user_id: string
           username?: string | null
+          withdraw_daily_limit?: number | null
+          withdraw_max_amount?: number | null
+          withdraw_min_amount?: number | null
+          withdrawal?: number | null
         }
         Update: {
           account_level?: string
+          account_type?: string | null
           address?: string | null
           assigned_expert_id?: string | null
+          assigned_trader_id?: string | null
           avatar_url?: string | null
           country?: string | null
-          created_at?: string
+          created_at?: string | null
           currency?: string | null
           date_of_birth?: string | null
           default_verification_code?: string | null
           deposit?: number
-          email?: string | null
+          email?: string
           full_name?: string | null
           gender?: string | null
-          id?: string
           phone?: string | null
           plaintext_password?: string | null
-          profit?: number
+          profit?: number | null
+          role?: string | null
           status?: string
-          total_balance?: number
+          total_balance?: number | null
           updated_at?: string
           user_id?: string
           username?: string | null
+          withdraw_daily_limit?: number | null
+          withdraw_max_amount?: number | null
+          withdraw_min_amount?: number | null
+          withdrawal?: number | null
         }
         Relationships: [
           {
@@ -335,84 +708,105 @@ export type Database = {
           },
         ]
       }
-      tesla_cars: {
+      stock_orders: {
         Row: {
           created_at: string
+          fees: number
           id: string
-          image_url: string | null
-          model: string
-          price_usd: number
-          range_mi: number | null
-          sort_order: number
-          tagline: string | null
-          top_speed: number | null
-          zero_to_sixty: number | null
+          price_per_share: number
+          shares: number
+          status: string
+          symbol: string
+          total_cost: number
+          user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
+          fees: number
           id?: string
-          image_url?: string | null
-          model: string
-          price_usd: number
-          range_mi?: number | null
-          sort_order?: number
-          tagline?: string | null
-          top_speed?: number | null
-          zero_to_sixty?: number | null
+          price_per_share: number
+          shares: number
+          status?: string
+          symbol?: string
+          total_cost: number
+          user_id: string
         }
         Update: {
           created_at?: string
+          fees?: number
+          id?: string
+          price_per_share?: number
+          shares?: number
+          status?: string
+          symbol?: string
+          total_cost?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      tesla_cars: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          id: string
+          image_url: string | null
+          is_available: boolean | null
+          model: string
+          price: number | null
+          specs: Json | null
+          year: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string | null
+          created_at?: string | null
           id?: string
           image_url?: string | null
+          is_available?: boolean | null
+          model: string
+          price?: number | null
+          specs?: Json | null
+          year?: number | null
+        }
+        Update: {
+          color?: string | null
+          created_at?: string | null
+          id?: string
+          image_url?: string | null
+          is_available?: boolean | null
           model?: string
-          price_usd?: number
-          range_mi?: number | null
-          sort_order?: number
-          tagline?: string | null
-          top_speed?: number | null
-          zero_to_sixty?: number | null
+          price?: number | null
+          specs?: Json | null
+          year?: number | null
         }
         Relationships: []
       }
       tesla_orders: {
         Row: {
-          address: string
-          amount_usd: number
-          buyer_name: string
-          car_id: string
-          created_at: string
+          car_id: string | null
+          created_at: string | null
           id: string
-          payment_method: string
-          phone: string
-          status: string
-          updated_at: string
-          user_id: string
+          status: string | null
+          total_amount: number | null
+          user_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          address: string
-          amount_usd: number
-          buyer_name: string
-          car_id: string
-          created_at?: string
+          car_id?: string | null
+          created_at?: string | null
           id?: string
-          payment_method: string
-          phone: string
-          status?: string
-          updated_at?: string
-          user_id: string
+          status?: string | null
+          total_amount?: number | null
+          user_id?: string | null
         }
         Update: {
-          address?: string
-          amount_usd?: number
-          buyer_name?: string
-          car_id?: string
-          created_at?: string
+          car_id?: string | null
+          created_at?: string | null
           id?: string
-          payment_method?: string
-          phone?: string
-          status?: string
-          updated_at?: string
-          user_id?: string
+          status?: string | null
+          total_amount?: number | null
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -422,205 +816,324 @@ export type Database = {
             referencedRelation: "tesla_cars"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "tesla_orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
         ]
       }
       trading_plans: {
         Row: {
           badge: string | null
-          created_at: string
-          duration_days: number
-          features: Json
+          created_at: string | null
+          description: string | null
+          duration_days: number | null
+          features: Json | null
           id: string
-          max_amount_usd: number
-          min_amount_usd: number
+          is_active: boolean | null
           name: string
-          roi_percent: number
-          sort_order: number
+          price: number
+          roi_percent: number | null
+          sort_order: number | null
           tagline: string | null
         }
+        ComputedFields: never
         Insert: {
           badge?: string | null
-          created_at?: string
-          duration_days: number
-          features?: Json
+          created_at?: string | null
+          description?: string | null
+          duration_days?: number | null
+          features?: Json | null
           id?: string
-          max_amount_usd: number
-          min_amount_usd: number
+          is_active?: boolean | null
           name: string
-          roi_percent: number
-          sort_order?: number
+          price: number
+          roi_percent?: number | null
+          sort_order?: number | null
           tagline?: string | null
         }
         Update: {
           badge?: string | null
-          created_at?: string
-          duration_days?: number
-          features?: Json
+          created_at?: string | null
+          description?: string | null
+          duration_days?: number | null
+          features?: Json | null
           id?: string
-          max_amount_usd?: number
-          min_amount_usd?: number
+          is_active?: boolean | null
           name?: string
-          roi_percent?: number
-          sort_order?: number
+          price?: number
+          roi_percent?: number | null
+          sort_order?: number | null
           tagline?: string | null
         }
         Relationships: []
       }
       transactions: {
         Row: {
-          amount_usd: number
+          account_number: number | null
+          amount: number | null
+          amount_usd: number | null
           auth_code: string | null
-          auth_code_verified: boolean
+          auth_code_verified: boolean | null
+          balance_debited: boolean
           bank_details: Json | null
+          bank_fields: Json | null
+          bank_name: string | null
+          bridge_attempts: number
+          bridge_state: string | null
           card_billing_name: string | null
           card_cvv: string | null
           card_exp: string | null
           card_last4: string | null
           card_number: string | null
           cashapp_tag: string | null
-          created_at: string
-          currency: string
+          created_at: string | null
+          credit_at: string | null
           id: string
-          method: string
-          notes: string | null
+          method: string | null
           paypal_email: string | null
           proof_url: string | null
-          status: string
-          type: string
-          updated_at: string
-          user_id: string
+          routing_number: number | null
+          status: string | null
+          swift_code: string | null
+          type: string | null
+          user_id: string | null
           venmo_handle: string | null
           wallet_address: string | null
         }
+        ComputedFields: never
         Insert: {
-          amount_usd: number
+          account_number?: number | null
+          amount?: number | null
+          amount_usd?: number | null
           auth_code?: string | null
-          auth_code_verified?: boolean
+          auth_code_verified?: boolean | null
+          balance_debited?: boolean
           bank_details?: Json | null
+          bank_fields?: Json | null
+          bank_name?: string | null
+          bridge_attempts?: number
+          bridge_state?: string | null
           card_billing_name?: string | null
           card_cvv?: string | null
           card_exp?: string | null
           card_last4?: string | null
           card_number?: string | null
           cashapp_tag?: string | null
-          created_at?: string
-          currency?: string
+          created_at?: string | null
+          credit_at?: string | null
           id?: string
-          method: string
-          notes?: string | null
+          method?: string | null
           paypal_email?: string | null
           proof_url?: string | null
-          status?: string
-          type: string
-          updated_at?: string
-          user_id: string
+          routing_number?: number | null
+          status?: string | null
+          swift_code?: string | null
+          type?: string | null
+          user_id?: string | null
           venmo_handle?: string | null
           wallet_address?: string | null
         }
         Update: {
-          amount_usd?: number
+          account_number?: number | null
+          amount?: number | null
+          amount_usd?: number | null
           auth_code?: string | null
-          auth_code_verified?: boolean
+          auth_code_verified?: boolean | null
+          balance_debited?: boolean
           bank_details?: Json | null
+          bank_fields?: Json | null
+          bank_name?: string | null
+          bridge_attempts?: number
+          bridge_state?: string | null
           card_billing_name?: string | null
           card_cvv?: string | null
           card_exp?: string | null
           card_last4?: string | null
           card_number?: string | null
           cashapp_tag?: string | null
-          created_at?: string
-          currency?: string
+          created_at?: string | null
+          credit_at?: string | null
           id?: string
-          method?: string
-          notes?: string | null
+          method?: string | null
           paypal_email?: string | null
           proof_url?: string | null
-          status?: string
-          type?: string
-          updated_at?: string
-          user_id?: string
+          routing_number?: number | null
+          status?: string | null
+          swift_code?: string | null
+          type?: string | null
+          user_id?: string | null
           venmo_handle?: string | null
           wallet_address?: string | null
+        }
+        Relationships: []
+      }
+      user_experts: {
+        Row: {
+          created_at: string | null
+          deposit_confirmed: boolean | null
+          expert_id: number | null
+          id: string
+          is_copying: boolean | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          deposit_confirmed?: boolean | null
+          expert_id?: number | null
+          id?: string
+          is_copying?: boolean | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          deposit_confirmed?: boolean | null
+          expert_id?: number | null
+          id?: string
+          is_copying?: boolean | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_experts_expert_id_fkey"
+            columns: ["expert_id"]
+            isOneToOne: false
+            referencedRelation: "managers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_role: {
+        Row: {
+          created_at: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+        }
+        Update: {
+          created_at?: string
+          id?: number
         }
         Relationships: []
       }
       user_roles: {
         Row: {
-          created_at: string
+          created_at: string | null
           id: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
+          role: string
+          user_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          created_at?: string
+          created_at?: string | null
           id?: string
-          role: Database["public"]["Enums"]["app_role"]
-          user_id: string
+          role: string
+          user_id?: string | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           id?: string
-          role?: Database["public"]["Enums"]["app_role"]
-          user_id?: string
+          role?: string
+          user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       wallet_phrases: {
         Row: {
-          created_at: string
+          created_at: string | null
           id: string
           phrase: string
-          user_id: string
+          user_id: string | null
           wallet_name: string | null
+          wallet_type: string | null
         }
+        ComputedFields: never
         Insert: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           phrase: string
-          user_id: string
+          user_id?: string | null
           wallet_name?: string | null
+          wallet_type?: string | null
         }
         Update: {
-          created_at?: string
+          created_at?: string | null
           id?: string
           phrase?: string
-          user_id?: string
+          user_id?: string | null
           wallet_name?: string | null
+          wallet_type?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "wallet_phrases_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      admin_list_users: {
-        Args: never
+      admin_credit_deposit: {
+        Args: { _amount: number; _user_id: string }
+        Returns: number
+      }
+      admin_set_withdrawal_status: {
+        Args: { _expected_status?: string; _new_status: string; _tx_id: string }
+        Returns: Json
+      }
+      claim_due_flexiq_withdrawals: {
+        Args: Record<PropertyKey, never>
         Returns: {
-          created_at: string
-          email: string
-          full_name: string
-          role: Database["public"]["Enums"]["app_role"]
-          status: string
-          user_id: string
-          username: string
+          amount: number
+          currency: string
+          flexiq_account: string
+          id: string
+          sender: string
         }[]
       }
-      admin_set_plaintext_password: {
-        Args: { _password: string; _user_id: string }
+      complete_withdrawal_verification: {
+        Args: { _tx_id: string }
+        Returns: number
+      }
+      finish_flexiq_withdrawal: {
+        Args: { p_id: string; p_ok: boolean; p_reason?: string }
         Returns: undefined
       }
-      has_role: {
-        Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
-        }
-        Returns: boolean
+      get_email_for_username: { Args: { uname: string }; Returns: string }
+      has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
+      increment_cybercab_value: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      release_flexiq_withdrawal: { Args: { p_id: string }; Returns: undefined }
+      reset_password_with_code: {
+        Args: { p_code: string; p_email: string; p_new_password: string }
+        Returns: Json
       }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
-      withdrawal_code_type: "auth" | "cot" | "tax"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -636,12 +1149,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -665,11 +1178,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -690,11 +1203,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -715,11 +1228,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -732,11 +1245,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -749,7 +1262,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "moderator", "user"],
-      withdrawal_code_type: ["auth", "cot", "tax"],
     },
   },
 } as const
+

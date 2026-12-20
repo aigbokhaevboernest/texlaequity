@@ -4,6 +4,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import RotatingWords from "./RotatingWords";
+import { EASE } from "@/lib/motion";
 
 const Hero = () => {
   const nav = useNavigate();
@@ -26,6 +27,8 @@ const Hero = () => {
     <section className="relative min-h-[100svh] flex flex-col overflow-hidden">
       {/* Background video */}
       <video
+        poster="/videos/hero-poster.jpeg"
+        preload="auto"
         autoPlay
         muted
         loop
@@ -52,9 +55,9 @@ const Hero = () => {
 
           <motion.h1
             {...introProps(
-              { opacity: 0, filter: "blur(12px)", y: 16 },
-              { opacity: 1, filter: "blur(0px)", y: 0 },
-              { duration: 1, ease: [0.4, 0, 0.2, 1], delay: 0.1 }
+              { opacity: 0, y: 16 },
+              { opacity: 1, y: 0 },
+              { duration: 0.8, ease: EASE, delay: 0.1 }
             )}
             className="font-display font-bold text-white text-[44px] sm:text-6xl md:text-7xl lg:text-[88px] leading-[0.95] tracking-[-0.04em]"
           >

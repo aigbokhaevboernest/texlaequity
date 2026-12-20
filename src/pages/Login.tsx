@@ -24,6 +24,7 @@ const Login = () => {
   const { user, loading: authLoading, roleLoading } = useAuth();
   const nav = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
   const [forgotOpen, setForgotOpen] = useState(false);
   const [email, setEmail] = useState(
     typeof window !== "undefined" ? localStorage.getItem(REMEMBER_KEY) ?? "" : ""
@@ -42,9 +43,10 @@ const Login = () => {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const identifier = email.trim();
+    setFormError("");
     const parsed = loginSchema.safeParse({ identifier: identifier.toLowerCase(), password });
     if (!parsed.success) {
-      toast.error(parsed.error.errors[0].message);
+      setFormError(parsed.error.errors[0].message);
       return;
     }
     setLoading(true);
@@ -60,7 +62,7 @@ const Login = () => {
 
       if (rpcError || !found) {
         setLoading(false);
-        toast.error("No account found with that username.");
+        setFormError("Wrong username/email or password.");
         return;
       }
       loginEmail = found as string;
@@ -70,14 +72,16 @@ const Login = () => {
       email: loginEmail,
       password: parsed.data.password,
     });
-    setLoading(false);
+    if (error) setLoading(false);
     if (error) {
       const msg = /invalid login credentials/i.test(error.message)
-        ? "Wrong email or password"
+        ? "Wrong username/email or password."
         : /email not confirmed/i.test(error.message)
         ? "Please confirm your email first — check your inbox"
+        : /network|fetch|failed to/i.test(error.message)
+        ? "Can't reach the server. Check your connection and try again."
         : error.message;
-      toast.error(msg);
+      setFormError(msg);
       return;
     }
 
@@ -90,7 +94,8 @@ const Login = () => {
 
     if (profile?.status === "blocked") {
       await supabase.auth.signOut();
-      toast.error("Your account has been restricted. Please contact support.");
+      setLoading(false);
+      setFormError("Your account has been restricted. Please contact support.");
       return;
     }
 
@@ -108,21 +113,28 @@ const Login = () => {
         </Link>
 
         <motion.div
-          initial={{ opacity: 0, x: 40 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.35, ease: "easeOut" }}
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           className="glass rounded-3xl p-8 shadow-elegant"
         >
           <h1 className="font-display text-3xl font-bold mb-2">Welcome back</h1>
           <p className="text-sm text-muted-foreground mb-6">Log in to continue investing.</p>
 
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="space-y-4" noValidate>
+            {formError && (
+              <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {formError}
+              </div>
+            )}
             <div>
               <Label htmlFor="email">Username or Email</Label>
               <Input
                 id="email"
                 type="text"
                 autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="username or you@example.com"
@@ -168,7 +180,7 @@ const Login = () => {
 
 
             <Button type="submit" className="w-full shadow-elegant" disabled={loading}>
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Log in"}
+              {loading ? (<><Loader2 className="w-4 h-4 animate-spin mr-2" />Logging in…</>) : "Log in"}
             </Button>
           </form>
 

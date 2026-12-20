@@ -60,7 +60,7 @@ const TeslaShowcase = () => {
               <img
                 src={car.image}
                 alt={`Tesla ${car.model}`}
-                loading="lazy"
+                loading="lazy" decoding="async"
                 className="w-full h-full object-contain p-6 group-hover:scale-105 transition-transform duration-700 ease-out"
               />
               <div className="absolute top-4 left-4 label-mono text-foreground/50">{String(idx + 1).padStart(2, "0")}</div>

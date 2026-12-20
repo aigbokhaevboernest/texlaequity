@@ -8,23 +8,23 @@ const Vision = () => {
       <div className="max-w-[1200px] mx-auto grid md:grid-cols-2 gap-8 md:gap-12 items-center">
         {/* Image */}
         <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          whileInView={{ opacity: 1, x: 0 }}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={REVEAL_VIEWPORT}
           transition={{ ease: EASE, duration: 0.7 }}
-          className="relative rounded-xl overflow-hidden max-h-[280px] md:max-h-[420px] mx-auto w-full max-w-[320px] md:max-w-none"
+          className="relative rounded-xl overflow-hidden h-[280px] md:h-[420px] mx-auto w-full max-w-[320px] md:max-w-none"
         >
           <img
             src={elonMusk}
-            alt="Elon Musk"
+            alt="Elon Musk" loading="lazy" decoding="async"
             className="w-full h-full object-cover object-top rounded-xl"
           />
         </motion.div>
 
         {/* Text */}
         <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          whileInView={{ opacity: 1, x: 0 }}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={REVEAL_VIEWPORT}
           transition={{ ease: EASE, duration: 0.7, delay: 0.1 }}
           className="text-center md:text-left"
