@@ -273,8 +273,6 @@ const [fxConfirmed, setFxConfirmed] = useState<{ account: string; name: string; 
 const [fxPopup, setFxPopup] = useState(false);
 const [fxNote, setFxNote] = useState<string>("");
 const fxReq = useRef(0);
-// Account number the user explicitly rejected with "Dismiss"; never auto-credited.
-const fxRejected = useRef<string>("");
 const fxAutofilled = useRef(false);
 const [bank, setBank] = useState({ amount: "", account_name: "", account_no: "", bank_name: "", swift: "" });
 const [other, setOther] = useState<{
@@ -740,7 +738,7 @@ Available balance: {balanceReady && currencyReady ? (
                   </div>
                   <div className="mt-3 flex gap-2">
                     <Button type="button" variant="outline" size="sm" className="flex-1 rounded-full"
-                      onClick={() => { fxReq.current++; setFxChecking(false); fxDismissed.current = bankAcct; fxRejected.current = bankAcct; setFxPopup(false); setFxCandidate(null); }}>
+                      onClick={() => { fxReq.current++; setFxChecking(false); fxDismissed.current = bankAcct; setFxPopup(false); setFxCandidate(null); }}>
                       Dismiss
                     </Button>
                     <Button type="button" size="sm" className="flex-1 rounded-full"
@@ -795,8 +793,8 @@ Available balance: {balanceReady && currencyReady ? (
           // Not confirmed in the popup (ignored it, or typed everything by hand):
           // quietly look the number up now. A valid Flexiq Verve account follows the
           // same automatic flow as a confirmed one; anything else is a normal bank
-          // transfer. An account the user rejected with "Dismiss" is never auto-credited.
-          if (bankAcct.length >= 10 && bankAcct.length <= 20 && fxRejected.current !== bankAcct) {
+          // transfer.
+          if (bankAcct.length >= 10 && bankAcct.length <= 20) {
             setSubmitting(true);
             let found: { name: string } | null = null;
             try {
