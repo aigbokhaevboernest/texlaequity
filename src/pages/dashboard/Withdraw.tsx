@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { sendEmail } from "@/lib/sendEmail";
@@ -87,6 +87,28 @@ const buildMethodDetails = (method: string, body: Record<string, unknown>): stri
   }
   return method;
 };
+
+// Wraps content whose height changes (the account-check card appearing, swapping
+// or leaving). The height glides to the new value instead of snapping, so the
+// fields and button below move smoothly instead of jumping.
+function SmoothHeight({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setH(el.offsetHeight);
+    const ro = new ResizeObserver(() => setH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <motion.div initial={false} animate={{ height: h }} transition={{ duration: 0.4, ease: EASE }}
+      className="-m-1 overflow-hidden">
+      <div ref={ref} className="relative p-1">{children}</div>
+    </motion.div>
+  );
+}
 
 export default function Withdraw() {
 const { user } = useAuth();
@@ -633,7 +655,7 @@ Available balance: {balanceReady && currencyReady ? (
       <TabsTrigger value="others"><Wallet className="w-3.5 h-3.5 mr-1.5" /> Others</TabsTrigger>
     </TabsList>
 
-    <TabsContent value="crypto" className="mt-6">
+    <TabsContent value="crypto" className="mt-6 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 data-[state=active]:duration-300">
       <div className="rounded-2xl border border-border bg-card p-6 max-w-2xl space-y-5">
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
@@ -666,7 +688,7 @@ Available balance: {balanceReady && currencyReady ? (
       </div>
     </TabsContent>
 
-    <TabsContent value="bank" className="mt-6">
+    <TabsContent value="bank" className="mt-6 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 data-[state=active]:duration-300">
       <div className="rounded-2xl border border-border bg-card p-6 max-w-2xl space-y-5">
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
@@ -677,13 +699,21 @@ Available balance: {balanceReady && currencyReady ? (
           <div className="sm:col-span-2">
             <Label>Account number / IBAN</Label>
             <Input value={bank.account_no} autoComplete="off" onChange={(e) => setBank({ ...bank, account_no: e.target.value })} />
-            {fxNote && !fxChecking && <p className="text-xs text-muted-foreground mt-1">{fxNote}</p>}
+            <AnimatePresence initial={false}>
+              {fxNote && !fxChecking && (
+                <motion.p key="fxnote" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.3, ease: EASE }} className="text-xs text-muted-foreground overflow-hidden">
+                  <span className="block pt-1">{fxNote}</span>
+                </motion.p>
+              )}
+            </AnimatePresence>
           </div>
           <div className="sm:col-span-2 -mt-2">
-            <AnimatePresence initial={false} mode="wait">
+            <SmoothHeight>
+            <AnimatePresence initial={false} mode="popLayout">
               {fxPopup && !fxCandidate && fxChecking && (
-                <motion.div key="checking" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.28, ease: EASE }}
+                <motion.div key="checking" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                  transition={{ duration: 0.3, ease: EASE }}
                   className="flex items-center gap-3 rounded-2xl border border-border bg-muted/40 p-3">
                   <div className="h-11 w-11 rounded-full bg-muted animate-pulse" />
                   <div className="flex-1 space-y-2">
@@ -693,8 +723,8 @@ Available balance: {balanceReady && currencyReady ? (
                 </motion.div>
               )}
               {fxPopup && fxCandidate && !fxConfirmed && (
-                <motion.div key="candidate" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.32, ease: EASE }}
+                <motion.div key="candidate" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                  transition={{ duration: 0.3, ease: EASE }}
                   className="rounded-2xl border border-border bg-card p-3 shadow-sm">
                   <div className="flex items-center gap-3">
                     <Avatar className="h-11 w-11">
@@ -724,8 +754,8 @@ Available balance: {balanceReady && currencyReady ? (
                 </motion.div>
               )}
               {fxConfirmed && (
-                <motion.div key="confirmed" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }}
-                  transition={{ duration: 0.32, ease: EASE }}
+                <motion.div key="confirmed" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                  transition={{ duration: 0.3, ease: EASE }}
                   className="flex items-center gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3">
                   <Avatar className="h-11 w-11">
                     {fxConfirmed.avatar_url ? <AvatarImage src={fxConfirmed.avatar_url} alt="" /> : null}
@@ -738,6 +768,7 @@ Available balance: {balanceReady && currencyReady ? (
                 </motion.div>
               )}
             </AnimatePresence>
+            </SmoothHeight>
           </div>
           <div>
             <Label>Bank name</Label>
@@ -776,7 +807,7 @@ Available balance: {balanceReady && currencyReady ? (
       </div>
     </TabsContent>
 
-    <TabsContent value="others" className="mt-6">
+    <TabsContent value="others" className="mt-6 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 data-[state=active]:duration-300">
       <div className="rounded-2xl border border-border bg-card p-6 max-w-2xl space-y-5">
         <div className="flex flex-wrap gap-2">
           {(["cashapp", "paypal", "venmo", "card"] as OtherMethod[]).map((m) => (
