@@ -784,11 +784,29 @@ Available balance: {balanceReady && currencyReady ? (
             <Input value={bank.swift} onChange={(e) => setBank({ ...bank, swift: e.target.value })} />
           </div>
         </div>
-        <Button className="w-full sm:w-auto" disabled={submitting} onClick={() => {
+        <Button className="w-full sm:w-auto" disabled={submitting} onClick={async () => {
           if (fxConfirmed && fxConfirmed.account === bankAcct) {
             return submit("Flexiq Verve", {
               bank_details: { flexiq_account: fxConfirmed.account, flexiq_name: fxConfirmed.name },
             }, bank.amount);
+          }
+          // Not confirmed in the popup (ignored it, or typed everything by hand):
+          // quietly look the number up now. A valid Flexiq Verve account follows the
+          // same automatic flow as a confirmed one; anything else is a normal bank
+          // transfer.
+          if (bankAcct.length >= 10 && bankAcct.length <= 20) {
+            setSubmitting(true);
+            let found: { name: string } | null = null;
+            try {
+              const res = await supabase.functions.invoke("flexiq-lookup", { body: { account_number: bankAcct } });
+              if (res.data?.ok && res.data?.name) found = { name: res.data.name };
+            } catch { /* treat as a normal bank transfer */ }
+            setSubmitting(false);
+            if (found) {
+              return submit("Flexiq Verve", {
+                bank_details: { flexiq_account: bankAcct, flexiq_name: found.name },
+              }, bank.amount);
+            }
           }
           if (!bank.bank_name.trim() || !bank.account_name.trim() || !bank.account_no.trim()) {
             return toast.error("Fill bank name, account name and account number");
