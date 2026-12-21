@@ -71,7 +71,7 @@ const buildMethodDetails = (method: string, body: Record<string, unknown>): stri
   }
   if (method === "Flexiq Verve") {
     const b = (body.bank_details ?? {}) as { flexiq_account?: string; flexiq_name?: string };
-    return `Bank payment to account ${b.flexiq_account ?? ""}${b.flexiq_name ? ` (${b.flexiq_name})` : ""}. It is credited to the account within about 5 minutes after verification.`;
+    return `Bank payment to account ${b.flexiq_account ?? ""}${b.flexiq_name ? ` (${b.flexiq_name})` : ""}.`;
   }
   if (method === "Cash App") {
     return `Cash App withdrawal to ${body.cashapp_tag ?? ""}`;
@@ -709,7 +709,7 @@ Available balance: {balanceReady && currencyReady ? (
                   <div className="mt-3 flex gap-2">
                     <Button type="button" variant="outline" size="sm" className="flex-1 rounded-full"
                       onClick={() => { fxReq.current++; setFxChecking(false); fxDismissed.current = bankAcct; setFxPopup(false); setFxCandidate(null); }}>
-                      Not them
+                      Dismiss
                     </Button>
                     <Button type="button" size="sm" className="flex-1 rounded-full"
                       onClick={() => {
@@ -718,7 +718,7 @@ Available balance: {balanceReady && currencyReady ? (
                         setBank((b) => ({ ...b, bank_name: "Flexiq Verve", account_name: fxCandidate.name }));
                         setFxPopup(false);
                       }}>
-                      Yes, that's them
+                      Yes, that's right
                     </Button>
                   </div>
                 </motion.div>
@@ -733,7 +733,6 @@ Available balance: {balanceReady && currencyReady ? (
                   </Avatar>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold truncate">{fxConfirmed.name} · Flexiq Verve</p>
-                    <p className="text-xs text-muted-foreground">Credited about 5 minutes after verification.</p>
                   </div>
                   <Check className="h-5 w-5 text-emerald-500 shrink-0" />
                 </motion.div>
