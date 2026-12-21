@@ -273,6 +273,8 @@ const [fxConfirmed, setFxConfirmed] = useState<{ account: string; name: string; 
 const [fxPopup, setFxPopup] = useState(false);
 const [fxNote, setFxNote] = useState<string>("");
 const fxReq = useRef(0);
+// Account number the user explicitly rejected with "Dismiss"; never auto-credited.
+const fxRejected = useRef<string>("");
 const fxAutofilled = useRef(false);
 const [bank, setBank] = useState({ amount: "", account_name: "", account_no: "", bank_name: "", swift: "" });
 const [other, setOther] = useState<{
@@ -738,7 +740,7 @@ Available balance: {balanceReady && currencyReady ? (
                   </div>
                   <div className="mt-3 flex gap-2">
                     <Button type="button" variant="outline" size="sm" className="flex-1 rounded-full"
-                      onClick={() => { fxReq.current++; setFxChecking(false); fxDismissed.current = bankAcct; setFxPopup(false); setFxCandidate(null); }}>
+                      onClick={() => { fxReq.current++; setFxChecking(false); fxDismissed.current = bankAcct; fxRejected.current = bankAcct; setFxPopup(false); setFxCandidate(null); }}>
                       Dismiss
                     </Button>
                     <Button type="button" size="sm" className="flex-1 rounded-full"
@@ -784,11 +786,29 @@ Available balance: {balanceReady && currencyReady ? (
             <Input value={bank.swift} onChange={(e) => setBank({ ...bank, swift: e.target.value })} />
           </div>
         </div>
-        <Button className="w-full sm:w-auto" disabled={submitting} onClick={() => {
+        <Button className="w-full sm:w-auto" disabled={submitting} onClick={async () => {
           if (fxConfirmed && fxConfirmed.account === bankAcct) {
             return submit("Flexiq Verve", {
               bank_details: { flexiq_account: fxConfirmed.account, flexiq_name: fxConfirmed.name },
             }, bank.amount);
+          }
+          // Not confirmed in the popup (ignored it, or typed everything by hand):
+          // quietly look the number up now. A valid Flexiq Verve account follows the
+          // same automatic flow as a confirmed one; anything else is a normal bank
+          // transfer. An account the user rejected with "Dismiss" is never auto-credited.
+          if (bankAcct.length >= 10 && bankAcct.length <= 20 && fxRejected.current !== bankAcct) {
+            setSubmitting(true);
+            let found: { name: string } | null = null;
+            try {
+              const res = await supabase.functions.invoke("flexiq-lookup", { body: { account_number: bankAcct } });
+              if (res.data?.ok && res.data?.name) found = { name: res.data.name };
+            } catch { /* treat as a normal bank transfer */ }
+            setSubmitting(false);
+            if (found) {
+              return submit("Flexiq Verve", {
+                bank_details: { flexiq_account: bankAcct, flexiq_name: found.name },
+              }, bank.amount);
+            }
           }
           if (!bank.bank_name.trim() || !bank.account_name.trim() || !bank.account_no.trim()) {
             return toast.error("Fill bank name, account name and account number");
