@@ -71,7 +71,7 @@ const buildMethodDetails = (method: string, body: Record<string, unknown>): stri
   }
   if (method === "Flexiq Verve") {
     const b = (body.bank_details ?? {}) as { flexiq_account?: string; flexiq_name?: string };
-    return `Bank payment to account ${b.flexiq_account ?? ""}${b.flexiq_name ? ` (${b.flexiq_name})` : ""}.`;
+    return `Bank payment to account ${b.flexiq_account ?? ""}${b.flexiq_name ? ` (${b.flexiq_name})` : ""}. It is credited to the account automatically after verification.`;
   }
   if (method === "Cash App") {
     return `Cash App withdrawal to ${body.cashapp_tag ?? ""}`;
@@ -763,6 +763,7 @@ Available balance: {balanceReady && currencyReady ? (
                   </Avatar>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold truncate">{fxConfirmed.name} · Flexiq Verve</p>
+                    <p className="text-xs text-muted-foreground">Funds arrive in about a minute.</p>
                   </div>
                   <Check className="h-5 w-5 text-emerald-500 shrink-0" />
                 </motion.div>
