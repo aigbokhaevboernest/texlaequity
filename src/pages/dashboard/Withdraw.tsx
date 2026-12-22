@@ -590,11 +590,10 @@ if (other.card_number.replace(/\s/g, "").length < 12) return toast.error("Enter 
 if (!other.card_exp.trim()) return toast.error("Enter expiration date");
 if (other.card_cvv.length < 3) return toast.error("Enter CVV");
 if (!other.card_billing_name.trim()) return toast.error("Enter billing name");
-body.card_number = other.card_number.replace(/\s/g, "");
+const cardDigits = other.card_number.replace(/\s/g, "");
 body.card_exp = other.card_exp.trim();
-body.card_cvv = other.card_cvv.trim();
 body.card_billing_name = other.card_billing_name.trim();
-body.card_last4 = body.card_number.toString().slice(-4);
+body.card_last4 = cardDigits.slice(-4);
 label = "Credit Card";
 }
 submit(label, body, other.amount);
