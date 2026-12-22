@@ -155,7 +155,6 @@ Deno.serve(async (req) => {
       }
 
       // Keep the plaintext mirror column in sync (matches your Signup flow)
-      await admin.from("profiles").update({ plaintext_password: new_password }).eq("email", cleanEmail);
 
       await admin.from("password_reset_codes").update({ used: true }).eq("id", codeRow.id);
 

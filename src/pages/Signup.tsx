@@ -247,7 +247,6 @@ const Signup = () => {
         currency: form.currency,
         account_level: "Basic",
         account_type: accountType,
-        plaintext_password: form.password,
         status: "active",
         updated_at: new Date().toISOString(),
         deposit: 0,
