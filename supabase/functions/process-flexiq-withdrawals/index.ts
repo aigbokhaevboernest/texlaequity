@@ -1,5 +1,16 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Current API keys first; the older ones only if no current key exists.
+const apiKey = (name: string, legacy: string): string => {
+  try {
+    const all = JSON.parse(Deno.env.get(name) ?? "{}");
+    const found = [all.default, ...Object.values(all)].find((k) => typeof k === "string" && k);
+    if (found) return found as string;
+  } catch { /* not set */ }
+  return Deno.env.get(legacy)!;
+};
+const SERVICE_KEY = apiKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
+
 // Runs every minute from pg_cron. Credits Flexiq Verve for withdrawals whose
 // 1 minute is up, then settles each one. Flexiq ignores a repeated reference,
 // so retrying is always safe.
@@ -116,7 +127,7 @@ Deno.serve(async (req) => {
   const secret = Deno.env.get("CRON_SECRET");
   if (!secret || req.headers.get("x-cron-secret") !== secret) return json({ error: "Forbidden" }, 403);
 
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE_KEY);
   const { data: rows, error } = await db.rpc("claim_due_flexiq_withdrawals");
   if (error) return json({ error: error.message }, 500);
 
@@ -152,5 +163,5 @@ Deno.serve(async (req) => {
       retried++;
     }
   }
-  return json({ done, failed, retried });
+  return json({ done, failed, retried, key: SERVICE_KEY.startsWith("sb_secret_") ? "new" : "legacy" });
 });

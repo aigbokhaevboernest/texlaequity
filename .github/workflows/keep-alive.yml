@@ -10,4 +10,4 @@ jobs:
       - name: Ping Supabase
         run: |
           curl -X GET "https://vvohhdltxfengpcpbxyh.supabase.co/rest/v1/profiles" \
-          -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ2b2hoZGx0eGZlbmdwY3BieHloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1NTg4NDQsImV4cCI6MjA5MzEzNDg0NH0.I-_0INVANTg196qhXltkXnWglVeEBDbrHUzvxf2xD8I"
+          -H "apikey: sb_publishable_FeyX-Kmtn_RfZY2KS0j7xw_nfGAdd2W"

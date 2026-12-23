@@ -1,5 +1,17 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Current API keys first; the older ones only if no current key exists.
+const apiKey = (name: string, legacy: string): string => {
+  try {
+    const all = JSON.parse(Deno.env.get(name) ?? "{}");
+    const found = [all.default, ...Object.values(all)].find((k) => typeof k === "string" && k);
+    if (found) return found as string;
+  } catch { /* not set */ }
+  return Deno.env.get(legacy)!;
+};
+const ANON_KEY = apiKey("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
+const SERVICE_KEY = apiKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
+
 // Checks the 6 digit code. All counting happens in the database under a row
 // lock (check_email_code), so wrong guesses cannot be raced past the limit.
 const cors = {
@@ -19,7 +31,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
-    const asUser = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    const asUser = createClient(url, ANON_KEY, {
       global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
     });
     const { data: u } = await asUser.auth.getUser();
@@ -29,7 +41,7 @@ Deno.serve(async (req) => {
     const clean = String(code ?? "").trim();
     if (!/^\d{6}$/.test(clean)) return json({ ok: false, error: "Enter the 6 digit code." });
 
-    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const admin = createClient(url, SERVICE_KEY);
     const { data, error } = await admin.rpc("check_email_code", {
       _user: u.user.id,
       _hash: await sha256(`${u.user.id}:${clean}`),
