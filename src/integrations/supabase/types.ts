@@ -377,6 +377,37 @@ export type Database = {
         }
         Relationships: []
       }
+      email_verification_codes: {
+        Row: {
+          attempts: number
+          code_hash: string
+          expires_at: string
+          last_sent_at: string
+          send_count: number
+          user_id: string
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code_hash: string
+          expires_at: string
+          last_sent_at?: string
+          send_count?: number
+          user_id: string
+          window_started_at?: string
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          expires_at?: string
+          last_sent_at?: string
+          send_count?: number
+          user_id?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       expert_traders: {
         Row: {
           avatar_url: string | null
@@ -621,6 +652,7 @@ export type Database = {
           default_verification_code: string | null
           deposit: number
           email: string
+          email_verified: boolean
           full_name: string | null
           gender: string | null
           phone: string | null
@@ -652,6 +684,7 @@ export type Database = {
           default_verification_code?: string | null
           deposit?: number
           email: string
+          email_verified?: boolean
           full_name?: string | null
           gender?: string | null
           phone?: string | null
@@ -682,6 +715,7 @@ export type Database = {
           default_verification_code?: string | null
           deposit?: number
           email?: string
+          email_verified?: boolean
           full_name?: string | null
           gender?: string | null
           phone?: string | null
@@ -1102,6 +1136,10 @@ export type Database = {
         Args: { _expected_status?: string; _new_status: string; _tx_id: string }
         Returns: Json
       }
+      check_email_code: {
+        Args: { _hash: string; _user: string }
+        Returns: Json
+      }
       claim_due_flexiq_withdrawals: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1125,6 +1163,10 @@ export type Database = {
       increment_cybercab_value: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      is_admin_user_tesla: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       release_flexiq_withdrawal: { Args: { p_id: string }; Returns: undefined }
       reset_password_with_code: {

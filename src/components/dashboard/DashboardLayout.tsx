@@ -1,6 +1,6 @@
 import BrandLogo from "@/components/BrandLogo";
 import { useState, useEffect, ReactNode } from "react";
-import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
+import { Link, NavLink, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -63,7 +63,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     if (!user) nav("/login", { replace: true });
   }, [user, authLoading, nav]);
 
-  const { profile } = useProfile();
+  const { profile, loading: profileLoading } = useProfile();
 
   useEffect(() => { setOpen(false); }, [location.pathname]);
 
@@ -74,6 +74,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       </div>
     );
   }
+
+  // New accounts must confirm their email before using the dashboard.
+  if (profileLoading && !profile) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+  if (profile && profile.email_verified === false) return <Navigate to="/verify-email" replace />;
 
   const isSuspended = profile?.status === "suspended";
   const path = location.pathname;
