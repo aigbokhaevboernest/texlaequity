@@ -247,7 +247,7 @@ const Signup = () => {
         currency: form.currency,
         account_level: "Basic",
         account_type: accountType,
-        status: "active",
+        status: "pending", // becomes active once the email code is confirmed or an admin approves
         updated_at: new Date().toISOString(),
         deposit: 0,
         profit: 0,
