@@ -3,12 +3,15 @@ import type { Database } from './types'
 
 // ✅ Correct env variables for Vite
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+// Publishable key (safe in the browser). Older legacy values set on the host are ignored.
+const SUPABASE_KEY =
+  [import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY].find((k) => k?.startsWith("sb_publishable_")) ??
+  "sb_publishable_FeyX-Kmtn_RfZY2KS0j7xw_nfGAdd2W"
 
 // ✅ Create client
 export const supabase = createClient<Database>(
   SUPABASE_URL,
-  SUPABASE_ANON_KEY,
+  SUPABASE_KEY,
   {
     auth: {
       storage: localStorage,
