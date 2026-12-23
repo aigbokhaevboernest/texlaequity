@@ -6,8 +6,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
-// Same "approved" email the admin panel sends: same subject, wording and layout
-// (the page() template from the send-email function, which needs a user login).
+// "Withdrawal completed" email, in the same layout as the other emails (the
+// page() template from the send-email function, which needs a user login).
 const SUPPORT_EMAIL = "support@teslagrowthequity.com";
 const SYMBOLS: Record<string, string> = {
   USD: "$", EUR: "€", GBP: "£", JPY: "¥", CNY: "¥", AUD: "A$", CAD: "C$",
@@ -60,19 +60,42 @@ async function sendApprovedEmail(db: ReturnType<typeof createClient>, id: string
   try {
     const key = Deno.env.get("RESEND_API_KEY");
     if (!key) { console.error("approval email skipped: RESEND_API_KEY not set"); return; }
-    const { data: tx } = await db.from("transactions").select("user_id, amount_usd, status").eq("id", id).maybeSingle();
+    const { data: tx } = await db.from("transactions").select("user_id, amount_usd, status, bank_details").eq("id", id).maybeSingle();
     if (tx?.status !== "approved") return;
     const { data: u } = await db.auth.admin.getUserById(tx.user_id);
     const to = u?.user?.email;
     if (!to) { console.error("approval email skipped: no email for user", tx.user_id); return; }
     const { data: prof } = await db.from("profiles").select("full_name, currency").eq("user_id", tx.user_id).maybeSingle();
     const firstName = String(prof?.full_name ?? "").trim().split(" ")[0] || "";
-    const subject = "Your withdrawal has been approved";
-    const body = `Your withdrawal of ${formatMoney(tx.amount_usd, prof?.currency)} has been approved and is being processed.`;
+    const amount = formatMoney(tx.amount_usd, prof?.currency);
+    const account = String(tx.bank_details?.flexiq_account ?? "");
+    const holder = String(tx.bank_details?.flexiq_name ?? "");
+    const date = new Date().toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" }) + " UTC";
+    const subject = "Your withdrawal is completed";
+    const details: [string, string][] = [
+      ["Amount", amount],
+      ["Method", "Flexiq Verve"],
+      ["Account name", holder],
+      ["Account number", account],
+      ["Reference", id],
+      ["Date", date],
+      ["Status", "Completed"],
+    ];
+    const shown = details.filter(([, v]) => v);
+    const rows = shown.map(([k, v]) =>
+      `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #E5E7EB;color:#6B7280;font-size:14px;vertical-align:top;">${k}</td>` +
+      `<td align="right" style="padding:10px 0;border-bottom:1px solid #E5E7EB;color:#111827;font-size:14px;font-weight:bold;">${esc(v)}</td></tr>`
+    ).join("");
+    const html = `<p style="margin:0 0 16px 0;">Your withdrawal of <strong>${amount}</strong> has been approved and completed. The funds have been credited to your Flexiq Verve account.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;">${rows}</table>
+<p style="margin:0 0 16px 0;">If you did not make this withdrawal, contact <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> immediately.</p>
+<p style="margin:0;">Kind Regards,<br/>Tesla Equity Support Team</p>`;
+    // Plain text copy for the admin email log.
+    const body = shown.map(([k, v]) => `${k}: ${v}`).join("\n");
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: `Tesla Equity <${SUPPORT_EMAIL}>`, to: [to], subject, html: page(firstName, body) }),
+      body: JSON.stringify({ from: `Tesla Equity <${SUPPORT_EMAIL}>`, to: [to], subject, html: page(firstName, html) }),
     });
     if (!res.ok) console.error("approval email failed:", res.status, await res.text());
     // Show it in the admin email log, like the admin's own sends.
