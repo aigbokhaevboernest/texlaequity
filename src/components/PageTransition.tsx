@@ -1,6 +1,7 @@
 import { ReactNode, useLayoutEffect, useState, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import Loader from "./Loader";
+import { AFTER_LOGOUT } from "@/lib/logoutFlag";
 
 const LOADER_MS = 700;
 const FADE_MS = 350;
@@ -26,6 +27,7 @@ export default function PageTransition({ children }: { children: ReactNode }) {
     // "/login", etc.) — treat it the same as a logout transition, no loader.
     const isLogoutTransition = cameFromDashboardRoute && !isDashboardRoute;
 
+    const firstLoadAfterLogout = AFTER_LOGOUT && prevPath === null;
     prevPathRef.current = location.pathname;
 
     // Dashboard routes: no loader, no flash when navigating within the
@@ -37,7 +39,7 @@ export default function PageTransition({ children }: { children: ReactNode }) {
       return;
     }
 
-    const skipLoader = (isAuthRoute && cameFromAuthRoute) || isLogoutTransition;
+    const skipLoader = (isAuthRoute && cameFromAuthRoute) || isLogoutTransition || firstLoadAfterLogout;
 
     if (skipLoader) {
       setShowLoader(false);

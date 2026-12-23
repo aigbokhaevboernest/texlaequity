@@ -13,6 +13,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import ForgotPasswordModal from "@/components/ForgotPasswordModal";
 import { useAuth } from "@/hooks/useAuth";
 import { LiveEarningsPopup } from "@/components/LiveEarningsPopup";
+import { AFTER_LOGOUT } from "@/lib/logoutFlag";
 const REMEMBER_KEY = "tv_remember_email";
 
 const loginSchema = z.object({
@@ -113,7 +114,7 @@ const Login = () => {
         </Link>
 
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={AFTER_LOGOUT ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           className="glass rounded-3xl p-8 shadow-elegant"
