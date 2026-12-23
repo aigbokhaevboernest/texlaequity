@@ -6,34 +6,87 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
-// Flexiq said no for good: refund the user. Anything else is retried next minute.
-// Tell the Tesla Equity user their Flexiq Verve withdrawal has been credited.
-// Never throws: a failed email must not affect the credit itself.
-async function sendCreditedEmail(db: ReturnType<typeof createClient>, r: any) {
+// Same "approved" email the admin panel sends: same subject, wording and layout
+// (the page() template from the send-email function, which needs a user login).
+const SUPPORT_EMAIL = "support@teslagrowthequity.com";
+const SYMBOLS: Record<string, string> = {
+  USD: "$", EUR: "€", GBP: "£", JPY: "¥", CNY: "¥", AUD: "A$", CAD: "C$",
+  CHF: "CHF", NZD: "NZ$", INR: "₹", RUB: "₽", BRL: "R$", ZAR: "R",
+  KRW: "₩", MXN: "MX$", SGD: "S$", HKD: "HK$", SEK: "kr", NOK: "kr",
+  DKK: "kr", PLN: "zł", TRY: "₺", AED: "AED", SAR: "SAR", NGN: "₦",
+  KES: "KSh", GHS: "GH₵", EGP: "E£", THB: "฿", IDR: "Rp", PHP: "₱",
+  VND: "₫", MYR: "RM", ARS: "AR$", CLP: "CL$", COP: "CO$", PEN: "S/",
+  CZK: "Kč", HUF: "Ft", RON: "lei", ILS: "₪", PKR: "₨", BDT: "৳",
+};
+const formatMoney = (amount: number, code?: string | null) => {
+  const c = (code ?? "").toUpperCase();
+  const symbol = c ? SYMBOLS[c] || c + " " : "";
+  return `${symbol}${Number(amount || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+};
+const esc = (s: string) =>
+  String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const page = (firstName: string, body: string) => `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+</head>
+<body style="margin:0;padding:0;background-color:#f4f5f7;-webkit-text-size-adjust:100%;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f5f7;">
+<tr><td align="center" style="padding:16px 12px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
+    <tr><td align="center" bgcolor="#0A1428" style="background-color:#0A1428;padding:24px 16px;">
+      <img src="${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/app-assets/tesla-wordmark.png" width="200" alt="Tesla Equity" style="display:block;width:200px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;">
+    </td></tr>
+    <tr><td bgcolor="#ffffff" style="background-color:#ffffff;padding:28px 24px;font-family:Arial,Helvetica,sans-serif;word-break:break-word;overflow-wrap:anywhere;">
+      <p style="margin:0 0 14px 0;font-size:16px;line-height:1.5;color:#111827;">Hello ${esc(firstName)},</p>
+      <div style="font-size:15px;line-height:1.6;color:#374151;">${body}</div>
+    </td></tr>
+    <tr><td align="center" bgcolor="#0A1428" style="background-color:#0A1428;padding:20px 16px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#9CA3AF;">
+      Need more help? We're here to help you out &mdash;
+      <a href="mailto:${SUPPORT_EMAIL}" style="color:#FF0000;text-decoration:none;">${SUPPORT_EMAIL}</a>
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`;
+
+// Never throws: a failed email must not affect the withdrawal itself.
+async function sendApprovedEmail(db: ReturnType<typeof createClient>, id: string) {
   try {
     const key = Deno.env.get("RESEND_API_KEY");
-    if (!key) { console.error("credited email skipped: RESEND_API_KEY not set"); return; }
-    const { data: u } = await db.auth.admin.getUserById(r.user_id);
+    if (!key) { console.error("approval email skipped: RESEND_API_KEY not set"); return; }
+    const { data: tx } = await db.from("transactions").select("user_id, amount_usd, status").eq("id", id).maybeSingle();
+    if (tx?.status !== "approved") return;
+    const { data: u } = await db.auth.admin.getUserById(tx.user_id);
     const to = u?.user?.email;
-    if (!to) { console.error("credited email skipped: no email for user", r.user_id); return; }
-    const amount = Number(r.amount).toFixed(2);
+    if (!to) { console.error("approval email skipped: no email for user", tx.user_id); return; }
+    const { data: prof } = await db.from("profiles").select("full_name, currency").eq("user_id", tx.user_id).maybeSingle();
+    const firstName = String(prof?.full_name ?? "").trim().split(" ")[0] || "";
+    const subject = "Your withdrawal has been approved";
+    const body = `Your withdrawal of ${formatMoney(tx.amount_usd, prof?.currency)} has been approved and is being processed.`;
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: "support@teslagrowthequity.com",
-        to: [to],
-        subject: "Withdrawal Credited",
-        html: `<p style="margin:0 0 8px 0;">Your withdrawal of $${amount} USD has been credited to Flexiq Verve account ${r.flexiq_account}.</p>
-<p style="margin:0;">Kind Regards,<br/>Tesla Equity Support Team</p>`,
-      }),
+      body: JSON.stringify({ from: `Tesla Equity <${SUPPORT_EMAIL}>`, to: [to], subject, html: page(firstName, body) }),
     });
-    if (!res.ok) console.error("credited email failed:", res.status, await res.text());
+    if (!res.ok) console.error("approval email failed:", res.status, await res.text());
+    // Show it in the admin email log, like the admin's own sends.
+    const { error } = await db.from("email_log").insert({
+      recipient_email: to, recipient_user_id: tx.user_id, subject, body,
+      email_type: "payout_approved", status: res.ok ? "sent" : "failed",
+    });
+    if (error) console.error("approval email log failed:", error.message);
   } catch (e) {
-    console.error("credited email error:", (e as Error).message);
+    console.error("approval email error:", (e as Error).message);
   }
 }
 
+// Flexiq said no for good: refund the user. Anything else is retried next minute.
 const FINAL = new Set(["not_found", "frozen", "no_rate", "bad_account"]);
 
 Deno.serve(async (req) => {
@@ -61,9 +114,9 @@ Deno.serve(async (req) => {
       });
       const out = await res.json().catch(() => ({}));
       if (out?.ok) {
-        await db.rpc("finish_flexiq_withdrawal", { p_id: r.id, p_ok: true });
+        const { error: finishErr } = await db.rpc("finish_flexiq_withdrawal", { p_id: r.id, p_ok: true });
         done++;
-        await sendCreditedEmail(db, r);
+        if (!finishErr) await sendApprovedEmail(db, r.id);
       } else if (FINAL.has(out?.code)) {
         await db.rpc("finish_flexiq_withdrawal", { p_id: r.id, p_ok: false, p_reason: out?.error ?? out?.code });
         failed++;
