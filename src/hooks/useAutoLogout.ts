@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { markLoggedOut, fadeOutApp } from "@/lib/logoutFlag";
 import { supabase } from "@/integrations/supabase/client";
 
 const TIMEOUT_MS = 30 * 60 * 1000; // 2 minutes (testing only)
@@ -51,6 +52,10 @@ let loggingOut = false;
 export async function performLogout() {
   if (loggingOut) return;
   loggingOut = true;
+
+  // Fade the page out first so there is no spinner/flash while signing out.
+  markLoggedOut();
+  await fadeOutApp();
 
   try {
     localStorage.setItem(FORCE_LOGOUT_KEY, String(Date.now())); // tells other tabs
