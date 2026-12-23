@@ -12,10 +12,11 @@ export interface Profile {
   profit: number;
   deposit: number;
   assigned_expert_id: string | null;
+  email_verified: boolean;
 }
 
 const PROFILE_COLUMNS =
-  "full_name, username, avatar_url, account_level, status, total_balance, profit, deposit, assigned_expert_id";
+  "full_name, username, avatar_url, account_level, status, total_balance, profit, deposit, assigned_expert_id, email_verified";
 
 // A brand-new signup's profile row can lag a moment behind auth.signUp()
 // resolving (the insert happens in a separate request right after). Retry

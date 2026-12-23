@@ -10,6 +10,7 @@ import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import Login from "./pages/Login.tsx";
 import Signup from "./pages/Signup.tsx";
+import VerifyEmail from "./pages/VerifyEmail.tsx";
 import Inventory from "./pages/Inventory.tsx";
 import FaqPage from "./pages/Faq.tsx";
 import Terms from "./pages/Terms.tsx";
@@ -76,6 +77,9 @@ const AppRoutes = () => {
             session, and guarding it would bounce the user to /dashboard
             before they can set a new password. */}
         <Route path="/reset-password" element={<ResetPassword />} />
+
+        {/* Needs a logged-in user, so it must stay OUTSIDE GuestOnly. */}
+        <Route path="/verify-email" element={<VerifyEmail />} />
 
         {/* Explore all products. Outside GuestOnly so logged-in users can open it,
             inside PublicLayout for the site header/footer. */}

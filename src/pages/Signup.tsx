@@ -283,8 +283,8 @@ const Signup = () => {
     }
 
     setLoading(false);
-    toast.success("Welcome to Tesla!");
-    nav("/dashboard", { replace: true });
+    toast.success("Account created. Check your email for the confirmation code.");
+    nav("/verify-email", { replace: true });
   };
 
   return (
