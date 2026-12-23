@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
-import { Loader2 } from "lucide-react";
+import { Loader2, Eye, EyeOff } from "lucide-react";
 import { CURRENCIES, COUNTRIES } from "@/lib/locations";
 import { LiveEarningsPopup } from "@/components/LiveEarningsPopup";
 
@@ -52,6 +52,8 @@ const Signup = () => {
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
   const [widgetId, setWidgetId] = useState<number | null>(null);
   const [accountType, setAccountType] = useState("Tesla Investment");
+  const [showPwd, setShowPwd] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [form, setForm] = useState({
     full_name: "",
     username: "",
@@ -428,27 +430,47 @@ const Signup = () => {
 
             <div>
               <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                value={form.password}
-                onChange={(e) => handleChange("password", e.target.value)}
-                placeholder="Enter password"
-                className={errors.password ? "border-red-500 focus-visible:ring-red-500" : ""}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPwd ? "text" : "password"}
+                  value={form.password}
+                  onChange={(e) => handleChange("password", e.target.value)}
+                  placeholder="Enter password"
+                  className={errors.password ? "pr-10 border-red-500 focus-visible:ring-red-500" : "pr-10"}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPwd((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label={showPwd ? "Hide password" : "Show password"}
+                >
+                  {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
               <FieldError msg={errors.password} />
             </div>
 
             <div>
               <Label htmlFor="confirm_password">Confirm password</Label>
-              <Input
-                id="confirm_password"
-                type="password"
-                value={form.confirm_password}
-                onChange={(e) => handleChange("confirm_password", e.target.value)}
-                placeholder="Re-enter password"
-                className={errors.confirm_password ? "border-red-500 focus-visible:ring-red-500" : ""}
-              />
+              <div className="relative">
+                <Input
+                  id="confirm_password"
+                  type={showConfirm ? "text" : "password"}
+                  value={form.confirm_password}
+                  onChange={(e) => handleChange("confirm_password", e.target.value)}
+                  placeholder="Re-enter password"
+                  className={errors.confirm_password ? "pr-10 border-red-500 focus-visible:ring-red-500" : "pr-10"}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label={showConfirm ? "Hide password" : "Show password"}
+                >
+                  {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
               <FieldError msg={errors.confirm_password} />
             </div>
 

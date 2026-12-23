@@ -471,6 +471,25 @@ if (data) {
 }
 };
 
+// Empties every withdraw form (and the Flexiq lookup) once a request is done.
+const clearForms = () => {
+  setCrypto({ coin: "BTC", amount: "", address: "" });
+  setBank({ amount: "", account_name: "", account_no: "", bank_name: "", swift: "" });
+  setOther((o) => ({
+    method: o.method, amount: "",
+    cashapp_tag: "", paypal_email: "", venmo_handle: "",
+    card_number: "", card_exp: "", card_cvv: "", card_billing_name: "",
+  }));
+  fxReq.current++;
+  fxDismissed.current = "";
+  fxAutofilled.current = false;
+  setFxChecking(false);
+  setFxCandidate(null);
+  setFxConfirmed(null);
+  setFxPopup(false);
+  setFxNote("");
+};
+
 const verify = async () => {
 if (!user || !currentType) return;
 const entered = input.trim().toUpperCase();
@@ -570,6 +589,7 @@ if (nextIdx >= activeSteps.length) {
 
   setPendingTxId(null);
   setPendingWithdrawalInfo(null);
+  clearForms();
   refreshBalance();
   setHistoryRefreshKey((k) => k + 1);
   toast.success("codes verified. Withdrawal is under final review.");
