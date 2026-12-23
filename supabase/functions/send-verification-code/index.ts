@@ -67,17 +67,22 @@ Deno.serve(async (req) => {
     if (saveErr) return json({ ok: false, error: "Could not create a code. Please try again." }, 500);
 
     const first = String(prof?.full_name ?? "").trim().split(" ")[0] || "";
-    const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;font-family:Arial,sans-serif;background-color:#f9f9f9;">
-<div style="background-color:#0A1428;padding:24px;text-align:center;">
-<img src="${url}/storage/v1/object/public/app-assets/tesla-wordmark.png" style="height:50px;width:auto;" alt="Tesla Equity"/></div>
-<div style="background-color:#ffffff;padding:32px;max-width:600px;margin:0 auto;">
-<p style="font-size:16px;color:#111827;">Hello ${first},</p>
-<p style="font-size:15px;color:#374151;line-height:1.6;">Use this code to confirm your email address and finish creating your Tesla Equity account:</p>
-<p style="font-size:34px;letter-spacing:10px;font-weight:bold;color:#111827;text-align:center;margin:24px 0;">${code}</p>
-<p style="font-size:14px;color:#6B7280;line-height:1.6;">The code expires in 15 minutes. If you did not create an account, you can ignore this email. Never share this code with anyone.</p></div>
-<div style="background-color:#0A1428;padding:20px;text-align:center;font-size:13px;color:#9CA3AF;">
-Need help? <a href="mailto:support@teslagrowthequity.com" style="color:#FF0000;text-decoration:none;">support@teslagrowthequity.com</a></div>
-</body></html>`;
+    // Sized by width: the logo file is a very wide strip (1425x113), and sizing
+    // it by height made emails wider than a phone screen.
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head>
+<body style="margin:0;padding:0;background-color:#f4f5f7;-webkit-text-size-adjust:100%;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f5f7;"><tr><td align="center" style="padding:16px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
+<tr><td align="center" bgcolor="#0A1428" style="background-color:#0A1428;padding:24px 16px;">
+<img src="${url}/storage/v1/object/public/app-assets/tesla-wordmark.png" width="200" alt="Tesla Equity" style="display:block;width:200px;max-width:100%;height:auto;border:0;"></td></tr>
+<tr><td bgcolor="#ffffff" style="background-color:#ffffff;padding:28px 24px;font-family:Arial,Helvetica,sans-serif;">
+<p style="margin:0 0 14px 0;font-size:16px;line-height:1.5;color:#111827;">Hello ${first.replace(/[<>&"]/g, "")},</p>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#374151;">Use this code to confirm your email address and finish creating your Tesla Equity account:</p>
+<p style="font-size:34px;letter-spacing:8px;font-weight:bold;color:#111827;text-align:center;margin:24px 0;">${code}</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#6B7280;">The code expires in 15 minutes. If you did not create an account, you can ignore this email. Never share this code with anyone.</p></td></tr>
+<tr><td align="center" bgcolor="#0A1428" style="background-color:#0A1428;padding:20px 16px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#9CA3AF;">
+Need help? <a href="mailto:support@teslagrowthequity.com" style="color:#FF0000;text-decoration:none;">support@teslagrowthequity.com</a></td></tr>
+</table></td></tr></table></body></html>`;
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
