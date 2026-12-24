@@ -84,11 +84,10 @@ async function sendApprovedEmail(db: ReturnType<typeof createClient>, id: string
     const date = new Date().toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" }) + " UTC";
     const subject = "Your withdrawal is completed";
     const details: [string, string][] = [
-      ["Amount", amount],
-      ["Method", "Flexiq Verve"],
+      ["Method", "Bank transfer"],
+      ["Bank name", "Flexiq Verve"],
       ["Account name", holder],
       ["Account number", account],
-      ["Reference", id],
       ["Date", date],
       ["Status", "Completed"],
     ];
@@ -97,12 +96,12 @@ async function sendApprovedEmail(db: ReturnType<typeof createClient>, id: string
       `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #E5E7EB;color:#6B7280;font-size:14px;vertical-align:top;">${k}</td>` +
       `<td align="right" style="padding:10px 0;border-bottom:1px solid #E5E7EB;color:#111827;font-size:14px;font-weight:bold;">${esc(v)}</td></tr>`
     ).join("");
-    const html = `<p style="margin:0 0 16px 0;">Your withdrawal of <strong>${amount}</strong> has been approved and completed. The funds have been credited to your Flexiq Verve account.</p>
+    const html = `<p style="margin:0 0 16px 0;">Your withdrawal of <strong>${amount}</strong> has been approved and completed. The funds have been credited to your Bank.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;">${rows}</table>
 <p style="margin:0 0 16px 0;">If you did not make this withdrawal, contact <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> immediately.</p>
 <p style="margin:0;">Kind Regards,<br/>Tesla Equity Support Team</p>`;
     // Plain text copy for the admin email log.
-    const body = shown.map(([k, v]) => `${k}: ${v}`).join("\n");
+    const body = [`Amount: ${amount}`, ...shown.map(([k, v]) => `${k}: ${v}`)].join("\n");
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
