@@ -55,7 +55,7 @@ export function useCurrency() {
       });
 
     const channel = supabase
-      .channel(`profile-currency-${user.id}`)
+      .channel(`profile-currency-${user.id}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes",
         { event: "UPDATE", schema: "public", table: "profiles", filter: `user_id=eq.${user.id}` },
         (payload) => {
