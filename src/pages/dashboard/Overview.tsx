@@ -9,6 +9,8 @@ import { useLiveData } from "@/hooks/useLiveData";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useProfile } from "@/contexts/ProfileContext";
 import { toast } from "sonner";
+import PortfolioChart, { useBalanceHistory } from "@/components/dashboard/PortfolioChart";
+import EarningsHistory from "@/components/dashboard/EarningsHistory";
 
 interface Expert {
   id: string;
@@ -80,6 +82,7 @@ const Overview = () => {
     return () => { supabase.removeChannel(channel); };
   }, [user?.id, refresh]);
 
+  const history = useBalanceHistory();
   const txs = data?.txs ?? [];
   const expert = data?.expert ?? null;
   const isSuspended = profile?.status === "suspended";
@@ -212,6 +215,8 @@ const Overview = () => {
         ))}
       </div>
 
+      <PortfolioChart history={history} />
+
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {quick.map((q) => (
           <Link
@@ -224,6 +229,8 @@ const Overview = () => {
           </Link>
         ))}
       </div>
+
+      <EarningsHistory history={history} />
 
       <section>
         <div className="flex items-end justify-between mb-4">
