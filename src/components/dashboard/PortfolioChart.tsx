@@ -51,7 +51,7 @@ export function useBalanceHistory() {
     };
     void load();
     const ch = supabase
-      .channel(`balance-history-${user.id}`)
+      .channel(`balance-history-${user.id}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "balance_history", filter: `user_id=eq.${user.id}` }, () => void load())
       .subscribe();
     return () => { alive = false; supabase.removeChannel(ch); };
