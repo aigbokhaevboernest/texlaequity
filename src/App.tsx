@@ -28,7 +28,6 @@ const CopyExperts = lazy(() => import("./pages/dashboard/CopyExperts"));
 const Plans = lazy(() => import("./pages/dashboard/Plans"));
 const Kyc = lazy(() => import("./pages/dashboard/Kyc"));
 const Cars = lazy(() => import("./pages/dashboard/Cars"));
-const Referrals = lazy(() => import("./pages/dashboard/Referrals"));
 const Help = lazy(() => import("./pages/dashboard/Help"));
 const DashSettings = lazy(() => import("./pages/dashboard/Settings"));
 import { AuthProvider, useAuth } from "./hooks/useAuth";
@@ -102,7 +101,6 @@ const AppRoutes = () => {
         <Route path="/dashboard/plans" element={<DashboardLayout><Plans /></DashboardLayout>} />
         <Route path="/dashboard/kyc" element={<DashboardLayout><Kyc /></DashboardLayout>} />
         <Route path="/dashboard/cars" element={<DashboardLayout><Cars /></DashboardLayout>} />
-        <Route path="/dashboard/referrals" element={<DashboardLayout><Referrals /></DashboardLayout>} />
         <Route path="/dashboard/help" element={<DashboardLayout><Help /></DashboardLayout>} />
         <Route path="/dashboard/settings" element={<DashboardLayout><DashSettings /></DashboardLayout>} />
         <Route path="/dashboard/connect-wallet" element={<DashboardLayout><ConnectWallet /></DashboardLayout>} />

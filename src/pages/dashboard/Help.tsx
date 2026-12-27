@@ -16,7 +16,6 @@ const TOPICS: { topic: string; q: string; a: string }[] = [
   { topic: "Investing", q: "How do trading plans work?", a: "Open Trading Plans to see what's available, pick one and follow the steps. Your plan and earnings appear on your dashboard." },
   { topic: "Investing", q: "Where can I see my profit?", a: "The dashboard shows your portfolio chart and an Earnings history list. Profit credits also send you a notification." },
   { topic: "Statements", q: "How do I get a receipt or statement?", a: "Open Transactions. Tap the download icon on any row for a PDF receipt, or use Account statement to download a PDF for the last 30 days, 90 days or all time." },
-  { topic: "Referrals", q: "How do referrals work?", a: "Open Referrals to copy or share your personal link. Friends who sign up with it are listed on that page." },
   { topic: "Security", q: "How do I keep my account safe?", a: "Use a strong, unique password, never share your verification codes, and log out on shared devices. Tesla Equity will never ask for your password by email or chat." },
 ];
 
