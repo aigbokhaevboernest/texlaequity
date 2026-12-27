@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import SavedAccounts, { type Savable, type SavedAccount } from "@/components/dashboard/SavedAccounts";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { sendEmail } from "@/lib/sendEmail";
@@ -265,6 +266,7 @@ useEffect(() => {
 }, [user?.id]);
 
 
+const [tab, setTab] = useState("crypto");
 const [crypto, setCrypto] = useState({ coin: "BTC", amount: "", address: "" });
 const [fxChecking, setFxChecking] = useState(false);
 const fxDismissed = useRef<string>("");
@@ -641,6 +643,53 @@ label = "Credit Card";
 submit(label, body, other.amount);
 };
 
+// ---- Saved accounts: what can be saved from the current form, and how to fill it back in ----
+const currentSavable = (): Savable | null => {
+  if (tab === "crypto") {
+    const address = crypto.address.trim();
+    return address ? { method: "crypto", details: { coin: crypto.coin, address }, hint: `${crypto.coin} wallet` } : null;
+  }
+  if (tab === "bank") {
+    if (fxConfirmed) return { method: "flexiq", details: { account: fxConfirmed.account, name: fxConfirmed.name }, hint: fxConfirmed.name };
+    if (bank.account_no.trim() && bank.bank_name.trim()) {
+      return { method: "bank", hint: bank.bank_name.trim(), details: {
+        bank_name: bank.bank_name.trim(), account_name: bank.account_name.trim(), account_no: bank.account_no.trim(), swift: bank.swift.trim(),
+      } };
+    }
+    return null;
+  }
+  if (other.method === "cashapp" && other.cashapp_tag.trim()) return { method: "cashapp", details: { cashapp_tag: other.cashapp_tag.trim() }, hint: "Cash App" };
+  if (other.method === "paypal" && other.paypal_email.trim()) return { method: "paypal", details: { paypal_email: other.paypal_email.trim() }, hint: "PayPal" };
+  if (other.method === "venmo" && other.venmo_handle.trim()) return { method: "venmo", details: { venmo_handle: other.venmo_handle.trim() }, hint: "Venmo" };
+  return null;
+};
+
+const applySavedAccount = (a: SavedAccount) => {
+  const d = a.details ?? {};
+  if (a.method === "crypto") {
+    setTab("crypto");
+    setCrypto((c) => ({ ...c, coin: d.coin || "BTC", address: d.address || "" }));
+  } else if (a.method === "bank") {
+    setTab("bank");
+    setBank((b) => ({ ...b, bank_name: d.bank_name || "", account_name: d.account_name || "", account_no: d.account_no || "", swift: d.swift || "" }));
+  } else if (a.method === "flexiq") {
+    // Re-run the normal lookup so the name is confirmed again before sending.
+    setTab("bank");
+    fxDismissed.current = "";
+    setFxConfirmed(null);
+    setBank((b) => ({ ...b, account_no: d.account || "" }));
+  } else {
+    setTab("others");
+    setOther((o) => ({
+      ...o, method: a.method as OtherMethod,
+      cashapp_tag: a.method === "cashapp" ? d.cashapp_tag || "" : o.cashapp_tag,
+      paypal_email: a.method === "paypal" ? d.paypal_email || "" : o.paypal_email,
+      venmo_handle: a.method === "venmo" ? d.venmo_handle || "" : o.venmo_handle,
+    }));
+  }
+  toast.success(`Filled in “${a.label}”`);
+};
+
 const hasLimits = limits.min !== null || limits.max !== null || limits.daily !== null;
 
 return (
@@ -667,7 +716,9 @@ Available balance: {balanceReady && currencyReady ? (
 )}
 </div>
 
-  <Tabs defaultValue="crypto">
+  <SavedAccounts current={currentSavable} onUse={applySavedAccount} />
+
+  <Tabs value={tab} onValueChange={setTab}>
     <TabsList className="grid w-full max-w-2xl grid-cols-3">
       <TabsTrigger value="crypto"><Bitcoin className="w-3.5 h-3.5 mr-1.5" /> Crypto</TabsTrigger>
       <TabsTrigger value="bank"><Landmark className="w-3.5 h-3.5 mr-1.5" /> Bank</TabsTrigger>

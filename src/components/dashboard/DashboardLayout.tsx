@@ -9,6 +9,7 @@ import CybercabLoginToast from "@/components/CybercabLoginToast";
 import { performLogout } from "@/hooks/useAutoLogout";
 import NotificationBell from "@/components/dashboard/NotificationBell";
 import ThemeToggle from "@/components/dashboard/ThemeToggle";
+import AnnouncementBanner from "@/components/dashboard/AnnouncementBanner";
 import {
   LayoutDashboard, Users, ArrowDownToLine, Car as CarIcon, History,
   ArrowUpFromLine, ShieldCheck, LineChart, Settings, LogOut, Menu, Loader2, Wallet, TrendingUp, Rocket, LifeBuoy,
@@ -178,6 +179,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </aside>
 
         <main className="min-w-0">
+          <AnnouncementBanner />
           {isSuspended && !allowedWhileSuspended ? (
             <div className="rounded-2xl border border-destructive/40 bg-destructive/5 p-8 max-w-2xl">
               <h2 className="font-display text-2xl mb-2 text-destructive">Account Suspended</h2>

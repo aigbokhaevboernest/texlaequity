@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, ArrowRight, PackageCheck, Clock, CheckCircle2, XCircle } from "lucide-react";
+import { Loader2, ArrowRight, PackageCheck, Clock, CheckCircle2, XCircle, ChevronDown } from "lucide-react";
 import { vehicles, badgeStyles } from "@/lib/inventory";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import CarOrderTimeline from "@/components/dashboard/CarOrderTimeline";
 
 const ADMIN_EMAIL = "support@teslagrowthequity.com";
 
@@ -40,6 +41,7 @@ export default function Cars() {
   const [selected, setSelected] = useState<(typeof vehicles)[0] | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [orders, setOrders] = useState<CarOrder[]>([]);
+  const [openOrder, setOpenOrder] = useState<string | null>(null);
 
   const loadOrders = async () => {
     if (!user) return;
@@ -206,17 +208,29 @@ export default function Cars() {
               const meta = STATUS_META[o.status];
               const Icon = meta.icon;
               return (
-                <div key={o.id} className="flex items-center justify-between p-4 text-[12px]">
-                  <div>
-                    <p className="font-medium text-foreground">{o.model}</p>
-                    <p className="text-muted-foreground">{new Date(o.created_at).toLocaleDateString()}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-medium">{format(o.price_usd)}</p>
-                  </div>
-                  <span className={`flex items-center gap-1.5 text-[10px] px-2.5 py-1 rounded-full font-medium border ${meta.className}`}>
-                    <Icon className="w-3 h-3" /> {meta.label}
-                  </span>
+                <div key={o.id}>
+                  <button
+                    onClick={() => setOpenOrder(openOrder === o.id ? null : o.id)}
+                    aria-expanded={openOrder === o.id}
+                    className="w-full flex items-center justify-between gap-3 p-4 text-[12px] text-left hover:bg-muted/40 transition-colors"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-foreground">{o.model}</p>
+                      <p className="text-muted-foreground">{new Date(o.created_at).toLocaleDateString()}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-medium">{format(o.price_usd)}</p>
+                    </div>
+                    <span className={`flex items-center gap-1.5 text-[10px] px-2.5 py-1 rounded-full font-medium border ${meta.className}`}>
+                      <Icon className="w-3 h-3" /> {meta.label}
+                    </span>
+                    <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${openOrder === o.id ? "rotate-180" : ""}`} />
+                  </button>
+                  {openOrder === o.id && (
+                    <div className="animate-in fade-in slide-in-from-top-1 duration-200">
+                      <CarOrderTimeline orderId={o.id} status={o.status} createdAt={o.created_at} />
+                    </div>
+                  )}
                 </div>
               );
             })}
