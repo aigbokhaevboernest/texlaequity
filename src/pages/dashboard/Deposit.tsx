@@ -82,6 +82,8 @@ export default function Deposit() {
   // Links this deposit back to a pending Cybercab investment, if the user
   // arrived here from the Cybercab "Invest" flow.
   const cybercabInvestmentId = searchParams.get("cybercab_investment_id");
+  // Same for a car order started on the Cars page.
+  const carOrderId = searchParams.get("car_order_id");
 
   useEffect(() => {
     const amountParam = searchParams.get("amount");
@@ -156,6 +158,20 @@ export default function Deposit() {
         .from("cybercab_investments")
         .update({ transaction_id: txRow.id, status: "processing" })
         .eq("id", cybercabInvestmentId);
+    }
+
+    // Link this deposit to the car order, which moves it to Processing. The
+    // database only allows this when the deposit covers the car's price.
+    if (carOrderId) {
+      const { data: linked } = await supabase
+        .from("car_orders")
+        .update({ transaction_id: txRow.id, status: "processing" })
+        .eq("id", carOrderId)
+        .eq("status", "awaiting_deposit")
+        .select("id");
+      if (!linked?.length) {
+        toast.warning("Deposit received, but it wasn't linked to your car order. Please contact support.");
+      }
     }
 
     // Signed link to the uploaded proof of payment (the bucket isn't public,
