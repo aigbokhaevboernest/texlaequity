@@ -1,13 +1,33 @@
 name: Supabase Keep Alive
+
+# Free Supabase projects pause after a week of low database activity.
+# This writes a heartbeat row through the keep_alive() function several times a day,
+# and fails the run (GitHub emails you) if the database does not answer.
 on:
   schedule:
-    - cron: "0 0 * * 0"  # Every Sunday at midnight
+    - cron: "17 1,9,17 * * *"
   workflow_dispatch:
+
+permissions: {}
+
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: https://vvohhdltxfengpcpbxyh.supabase.co
+      # Publishable key: already public in the website, safe to keep here.
+      SUPABASE_KEY: sb_publishable_FeyX-Kmtn_RfZY2KS0j7xw_nfGAdd2W
     steps:
-      - name: Ping Supabase
+      - name: Write heartbeat
         run: |
-          curl -X GET "https://vvohhdltxfengpcpbxyh.supabase.co/rest/v1/profiles" \
-          -H "apikey: sb_publishable_FeyX-Kmtn_RfZY2KS0j7xw_nfGAdd2W"
+          for i in 1 2 3; do
+            curl --silent --show-error --fail-with-body \
+              --retry 5 --retry-delay 20 --retry-all-errors --max-time 60 \
+              -X POST "$SUPABASE_URL/rest/v1/rpc/keep_alive" \
+              -H "apikey: $SUPABASE_KEY" \
+              -H "Content-Type: application/json" \
+              -d '{}'
+            echo
+            sleep 5
+          done
