@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import PlanCalculator from "@/components/dashboard/PlanCalculator";
 
 interface StaticPlan {
   name: string;
@@ -147,6 +148,8 @@ export default function Plans() {
             Pick a tier that matches your goals. Fund a deposit to activate your plan.
           </p>
         </div>
+
+        <PlanCalculator plans={PLANS} />
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {PLANS.map((p) => {

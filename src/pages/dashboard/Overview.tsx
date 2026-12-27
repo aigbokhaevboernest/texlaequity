@@ -11,6 +11,9 @@ import { useProfile } from "@/contexts/ProfileContext";
 import { toast } from "sonner";
 import PortfolioChart, { useBalanceHistory } from "@/components/dashboard/PortfolioChart";
 import EarningsHistory from "@/components/dashboard/EarningsHistory";
+import GettingStarted from "@/components/dashboard/GettingStarted";
+import LevelLadder from "@/components/dashboard/LevelLadder";
+import MarketPanel from "@/components/dashboard/MarketPanel";
 
 interface Expert {
   id: string;
@@ -191,6 +194,8 @@ const Overview = () => {
         </Link>
       )}
 
+      <GettingStarted />
+
       {/* Balance cards */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {stats.map((s) => (
@@ -216,6 +221,11 @@ const Overview = () => {
       </div>
 
       <PortfolioChart history={history} />
+
+      <div className="grid lg:grid-cols-2 gap-4">
+        <MarketPanel />
+        <LevelLadder level={profile?.account_level} onRequest={() => setUpgradeOpen(true)} />
+      </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {quick.map((q) => (
