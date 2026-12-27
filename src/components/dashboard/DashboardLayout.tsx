@@ -11,7 +11,7 @@ import NotificationBell from "@/components/dashboard/NotificationBell";
 import ThemeToggle from "@/components/dashboard/ThemeToggle";
 import {
   LayoutDashboard, Users, ArrowDownToLine, Car as CarIcon, History,
-  ArrowUpFromLine, ShieldCheck, LineChart, Settings, LogOut, Menu, Loader2, Wallet, TrendingUp, Rocket, Gift, LifeBuoy,
+  ArrowUpFromLine, ShieldCheck, LineChart, Settings, LogOut, Menu, Loader2, Wallet, TrendingUp, Rocket, LifeBuoy,
 } from "lucide-react";
 
 const items = [
@@ -26,7 +26,6 @@ const items = [
   { to: "/dashboard/plans", label: "Trading Plans", icon: LineChart },
   { to: "/dashboard/tesla-stock", label: "Tesla Stock", icon: TrendingUp },
   { to: "/dashboard/cybercab", label: "Cybercab", icon: Rocket },
-  { to: "/dashboard/referrals", label: "Referrals", icon: Gift },
   { to: "/dashboard/help", label: "Help centre", icon: LifeBuoy },
   { to: "/dashboard/settings", label: "Settings", icon: Settings },
 ];

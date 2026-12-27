@@ -12,11 +12,6 @@ import { Loader2, Eye, EyeOff } from "lucide-react";
 import { CURRENCIES, COUNTRIES } from "@/lib/locations";
 import { LiveEarningsPopup } from "@/components/LiveEarningsPopup";
 
-// Keep a referral code from the link even if the page is refreshed before signing up.
-try {
-  const r = new URLSearchParams(window.location.search).get("ref");
-  if (r) sessionStorage.setItem("tv:ref", r.slice(0, 32));
-} catch { /* ignore */ }
 
 const countries = COUNTRIES;
 const currencies = CURRENCIES;
@@ -261,14 +256,6 @@ const Signup = () => {
         profit: 0,
         total_balance: 0,
       } as any);
-
-      // Record who referred this user (best effort; never blocks signup).
-      if (!profileError) {
-        try {
-          const refCode = sessionStorage.getItem("tv:ref") || new URLSearchParams(window.location.search).get("ref");
-          if (refCode) await (supabase as any).rpc("apply_referral", { _code: refCode });
-        } catch { /* ignore */ }
-      }
 
       if (profileError) {
         console.error("Profile creation failed:", profileError);
