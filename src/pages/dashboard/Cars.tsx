@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, ArrowRight, PackageCheck, Clock, CheckCircle2, XCircle } from "lucide-react";
+import { Loader2, ArrowRight, ChevronDown, PackageCheck, Clock, CheckCircle2, XCircle } from "lucide-react";
 import { vehicles, badgeStyles } from "@/lib/inventory";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import CarOrderTimeline, { type CarOrderEvent } from "@/components/dashboard/CarOrderTimeline";
 
 const ADMIN_EMAIL = "support@teslagrowthequity.com";
 
@@ -29,7 +30,7 @@ const STATUS_META: Record<OrderStatus, { label: string; icon: typeof Clock; clas
   awaiting_deposit: { label: "Awaiting deposit", icon: Clock, className: "bg-amber-500/10 text-amber-600 border-amber-500/30" },
   processing:        { label: "Processing", icon: PackageCheck, className: "bg-blue-500/10 text-blue-600 border-blue-500/30" },
   approved:          { label: "Approved", icon: CheckCircle2, className: "bg-emerald-500/10 text-emerald-600 border-emerald-500/30" },
-  rejected:          { label: "Rejected", icon: XCircle, className: "bg-destructive/10 text-destructive border-destructive/30" },
+  rejected:          { label: "Not approved", icon: XCircle, className: "bg-destructive/10 text-destructive border-destructive/30" },
 };
 
 export default function Cars() {
@@ -40,6 +41,8 @@ export default function Cars() {
   const [selected, setSelected] = useState<(typeof vehicles)[0] | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [orders, setOrders] = useState<CarOrder[]>([]);
+  const [events, setEvents] = useState<CarOrderEvent[]>([]);
+  const [openOrderId, setOpenOrderId] = useState<string | null>(null);
 
   const loadOrders = async () => {
     if (!user) return;
@@ -48,7 +51,17 @@ export default function Cars() {
       .select("*")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
-    setOrders((data as CarOrder[] | null) ?? []);
+    const list = (data as CarOrder[] | null) ?? [];
+    if (list.length) {
+      // The generated types don't include this table yet.
+      const { data: history } = await (supabase as any)
+        .from("car_order_events")
+        .select("order_id, status, created_at")
+        .in("order_id", list.map((o) => o.id))
+        .order("created_at", { ascending: true });
+      setEvents(history ?? []);
+    }
+    setOrders(list);
   };
 
   useEffect(() => {
@@ -206,7 +219,13 @@ export default function Cars() {
               const meta = STATUS_META[o.status];
               const Icon = meta.icon;
               return (
-                <div key={o.id} className="flex items-center justify-between p-4 text-[12px]">
+                <div key={o.id}>
+                <button
+                  type="button"
+                  onClick={() => setOpenOrderId(openOrderId === o.id ? null : o.id)}
+                  aria-expanded={openOrderId === o.id}
+                  className="w-full flex items-center justify-between gap-2 p-4 text-left text-[12px] hover:bg-muted/40"
+                >
                   <div>
                     <p className="font-medium text-foreground">{o.model}</p>
                     <p className="text-muted-foreground">{new Date(o.created_at).toLocaleDateString()}</p>
@@ -217,6 +236,11 @@ export default function Cars() {
                   <span className={`flex items-center gap-1.5 text-[10px] px-2.5 py-1 rounded-full font-medium border ${meta.className}`}>
                     <Icon className="w-3 h-3" /> {meta.label}
                   </span>
+                  <ChevronDown className={`w-4 h-4 shrink-0 text-muted-foreground transition-transform ${openOrderId === o.id ? "rotate-180" : ""}`} />
+                </button>
+                {openOrderId === o.id && (
+                  <CarOrderTimeline status={o.status} placedAt={o.created_at} events={events.filter((e) => e.order_id === o.id)} />
+                )}
                 </div>
               );
             })}

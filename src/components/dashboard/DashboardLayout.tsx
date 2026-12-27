@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useProfile } from "@/contexts/ProfileContext";
 import CybercabLoginToast from "@/components/CybercabLoginToast";
+import Notifications from "@/components/dashboard/Notifications";
 import { performLogout } from "@/hooks/useAutoLogout";
 import {
   LayoutDashboard, Users, ArrowDownToLine, Car as CarIcon, History,
@@ -113,6 +114,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           </Link>
 
           <div className="flex items-center gap-2">
+            <Notifications />
             <div className="hidden sm:flex items-center gap-2 pr-2">
               <div className="w-8 h-8 rounded-full bg-foreground text-background flex items-center justify-center text-[11px] font-semibold">
                 {initials}
