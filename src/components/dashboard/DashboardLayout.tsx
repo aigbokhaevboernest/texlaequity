@@ -7,9 +7,11 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useProfile } from "@/contexts/ProfileContext";
 import CybercabLoginToast from "@/components/CybercabLoginToast";
 import { performLogout } from "@/hooks/useAutoLogout";
+import NotificationBell from "@/components/dashboard/NotificationBell";
+import ThemeToggle from "@/components/dashboard/ThemeToggle";
 import {
   LayoutDashboard, Users, ArrowDownToLine, Car as CarIcon, History,
-  ArrowUpFromLine, ShieldCheck, LineChart, Settings, LogOut, Menu, Loader2, Wallet, TrendingUp, Rocket,
+  ArrowUpFromLine, ShieldCheck, LineChart, Settings, LogOut, Menu, Loader2, Wallet, TrendingUp, Rocket, Gift, LifeBuoy,
 } from "lucide-react";
 
 const items = [
@@ -24,6 +26,8 @@ const items = [
   { to: "/dashboard/plans", label: "Trading Plans", icon: LineChart },
   { to: "/dashboard/tesla-stock", label: "Tesla Stock", icon: TrendingUp },
   { to: "/dashboard/cybercab", label: "Cybercab", icon: Rocket },
+  { to: "/dashboard/referrals", label: "Referrals", icon: Gift },
+  { to: "/dashboard/help", label: "Help centre", icon: LifeBuoy },
   { to: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
@@ -122,6 +126,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 <p className="text-muted-foreground">{profile?.account_level ?? "Basic"}</p>
               </div>
             </div>
+
+            <ThemeToggle />
+            <NotificationBell />
 
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>

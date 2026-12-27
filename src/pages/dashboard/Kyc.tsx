@@ -83,7 +83,7 @@ export default function Kyc() {
       {file ? (
         <div className="mt-1 rounded-xl border border-border overflow-hidden bg-muted/40">
           {file.type.startsWith("image/") ? (
-            <img src={URL.createObjectURL(file)} alt={label} className="w-full max-h-48 object-contain bg-muted" />
+            <img loading="lazy" decoding="async" src={URL.createObjectURL(file)} alt={label} className="w-full max-h-48 object-contain bg-muted" />
           ) : (
             <div className="flex items-center justify-center py-8 bg-muted">
               <FileText className="w-10 h-10 text-muted-foreground" />

@@ -235,7 +235,7 @@ export default function Cars() {
             return (
               <div className="space-y-4">
                 <div className="rounded-xl bg-muted/40 p-4 flex items-center gap-4">
-                  <img src={selected.image} alt={selected.model} className="w-24 h-16 object-contain shrink-0" />
+                  <img loading="lazy" decoding="async" src={selected.image} alt={selected.model} className="w-24 h-16 object-contain shrink-0" />
                   <div className="min-w-0">
                     <p className="font-display font-medium text-[15px]">{selected.model}</p>
                     <p className="text-[12px] text-muted-foreground line-clamp-1 mb-1">{selected.tagline}</p>
