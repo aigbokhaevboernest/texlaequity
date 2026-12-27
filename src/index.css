@@ -86,14 +86,23 @@
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
 
-    --card: 222.2 84% 4.9%;
+    --card: 222 47% 8%;
     --card-foreground: 210 40% 98%;
 
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --gradient-hero: linear-gradient(180deg, hsl(222 47% 7%) 0%, hsl(222 47% 5%) 100%);
+    --gradient-mesh: linear-gradient(135deg, hsl(222 47% 6%), hsl(222 50% 4%));
+    --glass-bg: hsla(222, 40%, 12%, 0.65);
+    --glass-border: hsla(215, 25%, 40%, 0.3);
+    --shadow-soft: 0 1px 2px hsl(0 0% 0% / 0.3), 0 4px 16px hsl(0 0% 0% / 0.25);
+    --shadow-elegant: 0 1px 3px hsl(0 0% 0% / 0.35), 0 20px 60px -20px hsl(0 0% 0% / 0.6);
+    --shadow-car: 0 60px 80px -40px hsl(0 0% 0% / 0.6);
+
+    /* keep the brand red in dark mode (shadcn default would turn it white) */
+    --primary: 354 78% 55%;
+    --primary-foreground: 0 0% 100%;
 
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;

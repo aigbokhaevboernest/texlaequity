@@ -188,7 +188,7 @@ void supabase.functions.invoke("send-email", {
               <Card key={e.id} className={`rounded-2xl p-5 flex flex-col ${isAssigned ? "border-emerald-500/40" : "border-border"}`}>
                 <div className="flex items-center gap-3 mb-4">
                   {e.avatar_url ? (
-                    <img src={e.avatar_url} alt={e.name} className="w-12 h-12 rounded-full object-cover shrink-0" />
+                    <img loading="lazy" decoding="async" src={e.avatar_url} alt={e.name} className="w-12 h-12 rounded-full object-cover shrink-0" />
                   ) : (
                     <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-primary-glow flex items-center justify-center text-primary-foreground font-display text-base font-semibold shrink-0">
                       {initialsOf(e.name)}
@@ -231,23 +231,23 @@ void supabase.functions.invoke("send-email", {
       )}
 
       <Dialog open={!!modalExpert} onOpenChange={(o) => !o && setModalExpert(null)}>
-        <DialogContent className="bg-white text-slate-900 rounded-2xl border-0 max-w-md">
+        <DialogContent className="bg-background text-foreground rounded-2xl border-0 max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-slate-900">
+            <DialogTitle className="text-foreground">
               Subscribe to {modalExpert?.name}
             </DialogTitle>
-            <DialogDescription className="text-slate-500">
+            <DialogDescription className="text-muted-foreground">
               Subscribe amount and plan
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label className="text-slate-700 text-sm">Plan</Label>
+              <Label className="text-foreground/80 text-sm">Plan</Label>
               <select
                 value={planAmount}
                 onChange={(e) => setPlanAmount(e.target.value)}
-                className="w-full h-11 rounded-xl border border-slate-300 bg-white text-slate-900 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full h-11 rounded-xl border border-border bg-background text-foreground px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="">— Choose plan amount —</option>
                 {PLAN_OPTIONS.map((p) => (
@@ -258,7 +258,7 @@ void supabase.functions.invoke("send-email", {
               </select>
             </div>
 
-            <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-foreground/80 cursor-pointer">
               <Checkbox checked={recurring} onCheckedChange={(c) => setRecurring(!!c)} />
               Recurring monthly
             </label>
@@ -266,7 +266,7 @@ void supabase.functions.invoke("send-email", {
 
           <DialogFooter className="flex-row gap-2 sm:gap-2">
             <Button variant="outline" onClick={() => setModalExpert(null)}
-              className="flex-1 border-slate-300 text-slate-700 hover:bg-slate-100">
+              className="flex-1 border-border text-foreground/80 hover:bg-muted">
               Cancel
             </Button>
             <Button onClick={completeSubscription} disabled={submitting}

@@ -221,7 +221,7 @@ const convertedHtml = converted && currency !== "USD"
         <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
           <div className="flex items-center gap-3">
            <div className="w-12 h-12 rounded-xl bg-white border border-border flex items-center justify-center shrink-0 overflow-hidden">
-  <img src="/tesla-icon.png" alt="Tesla" className="w-8 h-8 object-contain" />
+  <img loading="lazy" decoding="async" src="/tesla-icon.png" alt="Tesla" className="w-8 h-8 object-contain" />
 </div>
 
             <div>
@@ -315,20 +315,20 @@ const convertedHtml = converted && currency !== "USD"
 
       {/* Step 1: choose share count — everything shown here is USD, plus an account-currency estimate */}
       <Dialog open={buyOpen} onOpenChange={(o) => !submitting && setBuyOpen(o)}>
-        <DialogContent className="bg-white text-slate-900 rounded-2xl border-0 max-w-md">
+        <DialogContent className="bg-background text-foreground rounded-2xl border-0 max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-slate-900">Buy Tesla Shares</DialogTitle>
-            <DialogDescription className="text-slate-500">
+            <DialogTitle className="text-foreground">Buy Tesla Shares</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
               Enter the number of shares you'd like to buy.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2 text-[13px]">
-            <div className="flex justify-between"><span className="text-slate-500">Company</span><span className="font-medium">Tesla Inc.</span></div>
-            <div className="flex justify-between"><span className="text-slate-500">Ticker</span><span className="font-medium">TSLA</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Company</span><span className="font-medium">Tesla Inc.</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Ticker</span><span className="font-medium">TSLA</span></div>
 
             <div className="space-y-1.5 pt-2">
-              <Label className="text-slate-700 text-sm">Amount to buy (shares)</Label>
+              <Label className="text-foreground/80 text-sm">Amount to buy (shares)</Label>
               <Input
                 type="number" inputMode="decimal"
                 min="0"
@@ -339,13 +339,13 @@ const convertedHtml = converted && currency !== "USD"
               />
             </div>
 
-            <div className="flex justify-between pt-2"><span className="text-slate-500">Price per share</span><span className="font-medium">{formatUSD(price)}</span></div>
-            <div className="flex justify-between"><span className="text-slate-500">Estimated fees</span><span className="font-medium">{formatUSD(fees)}</span></div>
-            <div className="flex justify-between pt-2 border-t border-slate-200 text-[14px]">
+            <div className="flex justify-between pt-2"><span className="text-muted-foreground">Price per share</span><span className="font-medium">{formatUSD(price)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Estimated fees</span><span className="font-medium">{formatUSD(fees)}</span></div>
+            <div className="flex justify-between pt-2 border-t border-border text-[14px]">
               <span className="font-medium">Total cost (USD)</span>
               <span className="font-semibold">{formatUSD(total)}</span>
             </div>
-            <div className="flex justify-between text-[12px] text-slate-500">
+            <div className="flex justify-between text-[12px] text-muted-foreground">
               <span>≈ in your account currency</span>
               <span className="font-medium">
                 {formatConverted(total, currency, fxRate) ?? "Loading rate…"}
@@ -355,7 +355,7 @@ const convertedHtml = converted && currency !== "USD"
 
           <DialogFooter className="flex-row gap-2 sm:gap-2">
             <Button variant="outline" onClick={() => setBuyOpen(false)} disabled={submitting}
-              className="flex-1 border-slate-300 text-slate-700 hover:bg-slate-100">
+              className="flex-1 border-border text-foreground/80 hover:bg-muted">
               Cancel
             </Button>
             <Button onClick={proceedToConversion} disabled={submitting || !shareCount} className="flex-1">
@@ -367,10 +367,10 @@ const convertedHtml = converted && currency !== "USD"
 
       {/* Step 2: show the USD total converted to the investor's account currency, then confirm */}
       <Dialog open={convertOpen} onOpenChange={(o) => !submitting && setConvertOpen(o)}>
-        <DialogContent className="bg-white text-slate-900 rounded-2xl border-0 max-w-md">
+        <DialogContent className="bg-background text-foreground rounded-2xl border-0 max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-slate-900">Confirm Purchase</DialogTitle>
-            <DialogDescription className="text-slate-500">
+            <DialogTitle className="text-foreground">Confirm Purchase</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
               Tesla shares are priced in US dollars. Here's what this order costs in your account
               currency.
             </DialogDescription>
@@ -378,14 +378,14 @@ const convertedHtml = converted && currency !== "USD"
 
           <div className="space-y-3 py-2 text-[13px]">
             <div className="flex justify-between">
-              <span className="text-slate-500">Shares</span>
+              <span className="text-muted-foreground">Shares</span>
               <span className="font-medium">{shareCount} TSLA</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Total (USD)</span>
+              <span className="text-muted-foreground">Total (USD)</span>
               <span className="font-medium">{formatUSD(total)}</span>
             </div>
-            <div className="flex justify-between pt-2 border-t border-slate-200 text-[14px]">
+            <div className="flex justify-between pt-2 border-t border-border text-[14px]">
               <span className="font-medium">Total (your account currency)</span>
               <span className="font-semibold">{formatConverted(total, currency, fxRate) ?? "Loading rate…"}</span>
             </div>
@@ -399,7 +399,7 @@ const convertedHtml = converted && currency !== "USD"
                 setBuyOpen(true);
               }}
               disabled={submitting}
-              className="flex-1 border-slate-300 text-slate-700 hover:bg-slate-100"
+              className="flex-1 border-border text-foreground/80 hover:bg-muted"
             >
               Back
             </Button>

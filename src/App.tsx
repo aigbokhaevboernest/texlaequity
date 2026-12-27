@@ -1,45 +1,49 @@
+import { lazy, Suspense } from "react";
 import { MotionConfig } from "framer-motion";
 import PublicLayout from "./components/PublicLayout";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
-import TeslaStock from "./pages/dashboard/TeslaStock";
+const TeslaStock = lazy(() => import("./pages/dashboard/TeslaStock"));
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
-import NotFound from "./pages/NotFound.tsx";
+const NotFound = lazy(() => import("./pages/NotFound"));
 import Login from "./pages/Login.tsx";
 import Signup from "./pages/Signup.tsx";
-import VerifyEmail from "./pages/VerifyEmail.tsx";
-import Inventory from "./pages/Inventory.tsx";
-import FaqPage from "./pages/Faq.tsx";
-import Terms from "./pages/Terms.tsx";
-import Policies from "./pages/Policies.tsx";
-import ForgotPassword from "./pages/ForgotPassword.tsx";
-import ResetPassword from "./pages/ResetPassword.tsx";
+const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
+const Inventory = lazy(() => import("./pages/Inventory"));
+const FaqPage = lazy(() => import("./pages/Faq"));
+const Terms = lazy(() => import("./pages/Terms"));
+const Policies = lazy(() => import("./pages/Policies"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 import DashboardLayout from "./components/dashboard/DashboardLayout";
 import Overview from "./pages/dashboard/Overview";
-import Deposit from "./pages/dashboard/Deposit";
-import BuyCrypto from "./pages/dashboard/BuyCrypto";
-import Withdraw from "./pages/dashboard/Withdraw";
-import Transactions from "./pages/dashboard/Transactions";
-import CopyExperts from "./pages/dashboard/CopyExperts";
-import Plans from "./pages/dashboard/Plans";
-import Kyc from "./pages/dashboard/Kyc";
-import Cars from "./pages/dashboard/Cars";
-import DashSettings from "./pages/dashboard/Settings";
+const Deposit = lazy(() => import("./pages/dashboard/Deposit"));
+const BuyCrypto = lazy(() => import("./pages/dashboard/BuyCrypto"));
+const Withdraw = lazy(() => import("./pages/dashboard/Withdraw"));
+const Transactions = lazy(() => import("./pages/dashboard/Transactions"));
+const CopyExperts = lazy(() => import("./pages/dashboard/CopyExperts"));
+const Plans = lazy(() => import("./pages/dashboard/Plans"));
+const Kyc = lazy(() => import("./pages/dashboard/Kyc"));
+const Cars = lazy(() => import("./pages/dashboard/Cars"));
+const Referrals = lazy(() => import("./pages/dashboard/Referrals"));
+const Help = lazy(() => import("./pages/dashboard/Help"));
+const DashSettings = lazy(() => import("./pages/dashboard/Settings"));
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { useAutoLogout } from "./hooks/useAutoLogout";
 import { ProfileProvider } from "./contexts/ProfileContext";
-import ConnectWallet from "./pages/dashboard/ConnectWallet";
+const ConnectWallet = lazy(() => import("./pages/dashboard/ConnectWallet"));
 import ErrorBoundary from "./components/ErrorBoundary";
 import PageTransition from "./components/PageTransition";
 import SplashScreen from "./components/SplashScreen";
+import ThemeBridge from "./components/ThemeBridge";
 import LanguageSwitcher from "./components/LanguageSwitcher";
-import Cybercab from "./pages/dashboard/Cybercab";
+const Cybercab = lazy(() => import("./pages/dashboard/Cybercab"));
 import GuestOnly from "./components/GuestOnly";
-import ExploreProduct from "./pages/ExploreProduct";
-import ExploreAll from "./pages/ExploreAll";
+const ExploreProduct = lazy(() => import("./pages/ExploreProduct"));
+const ExploreAll = lazy(() => import("./pages/ExploreAll"));
 
 const queryClient = new QueryClient();
 
@@ -58,6 +62,7 @@ const AppRoutes = () => {
 
   return (
     <PageTransition>
+      <Suspense fallback={<div className="min-h-screen bg-background" />}>
       <Routes location={location}>
         {/* Public pages: logged-in users are redirected to /dashboard (replace) */}
         <Route element={<GuestOnly />}>
@@ -97,6 +102,8 @@ const AppRoutes = () => {
         <Route path="/dashboard/plans" element={<DashboardLayout><Plans /></DashboardLayout>} />
         <Route path="/dashboard/kyc" element={<DashboardLayout><Kyc /></DashboardLayout>} />
         <Route path="/dashboard/cars" element={<DashboardLayout><Cars /></DashboardLayout>} />
+        <Route path="/dashboard/referrals" element={<DashboardLayout><Referrals /></DashboardLayout>} />
+        <Route path="/dashboard/help" element={<DashboardLayout><Help /></DashboardLayout>} />
         <Route path="/dashboard/settings" element={<DashboardLayout><DashSettings /></DashboardLayout>} />
         <Route path="/dashboard/connect-wallet" element={<DashboardLayout><ConnectWallet /></DashboardLayout>} />
         <Route path="/dashboard/tesla-stock" element={<DashboardLayout><TeslaStock /></DashboardLayout>} />
@@ -107,6 +114,7 @@ const AppRoutes = () => {
 
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
     </PageTransition>
   );
 };
@@ -123,6 +131,7 @@ const App = () => (
             <ProfileProvider>
               <ErrorBoundary>
                 <AutoLogoutBridge />
+                <ThemeBridge />
                 <AppRoutes />
                 {/* Mounted once here (not per-page) so it persists — floating,
                     bottom-left — across every route instead of just Login/Signup. */}

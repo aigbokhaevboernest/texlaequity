@@ -215,7 +215,7 @@ export default function Cybercab() {
 
       {/* Invest card */}
       <div className="rounded-2xl border border-border bg-card overflow-hidden max-w-2xl">
-        <img src={cybercabImg} alt="Tesla Cybercab" className="w-full h-56 object-cover" />
+        <img loading="lazy" decoding="async" src={cybercabImg} alt="Tesla Cybercab" className="w-full h-56 object-cover" />
         <div className="p-6">
           <h2 className="font-display text-lg font-medium mb-1">Invest in Cybercab</h2>
           <p className="text-[13px] text-muted-foreground mb-5">
@@ -244,7 +244,7 @@ export default function Cybercab() {
           <div className="divide-y divide-border">
             {investments.map((inv) => (
               <div key={inv.id} className="flex items-center gap-4 p-4">
-                <img src={cybercabImg} alt="Cybercab" className="w-16 h-12 object-cover rounded-lg shrink-0" />
+                <img loading="lazy" decoding="async" src={cybercabImg} alt="Cybercab" className="w-16 h-12 object-cover rounded-lg shrink-0" />
                 <div className="flex-1 min-w-0 text-[12px]">
                   <p className="font-medium text-foreground">Cybercab</p>
                   <p className="text-muted-foreground">{new Date(inv.created_at).toLocaleDateString()}</p>
@@ -291,7 +291,7 @@ export default function Cybercab() {
             <div className="grid sm:grid-cols-2 gap-3">
               {documents.map((doc) => (
                 <div key={doc.id} className="rounded-xl border border-border overflow-hidden">
-                  <img src={doc.image_url} alt={doc.title} className="w-full h-40 object-cover" />
+                  <img loading="lazy" decoding="async" src={doc.image_url} alt={doc.title} className="w-full h-40 object-cover" />
                   <p className="text-[12px] font-medium p-2.5">{doc.title}</p>
                 </div>
               ))}

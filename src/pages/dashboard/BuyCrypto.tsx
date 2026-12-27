@@ -55,7 +55,7 @@ const ExchangeLogo = ({ domain, name }: { domain: string; name: string }) => {
     );
   }
   return (
-    <img
+    <img loading="lazy" decoding="async"
       src={faviconUrl(domain)}
       alt={`${name} logo`}
       className="w-11 h-11 rounded-xl object-contain bg-white border border-border p-1.5"

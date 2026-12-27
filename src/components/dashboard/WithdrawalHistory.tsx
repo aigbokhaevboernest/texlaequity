@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import WithdrawalTracker from "./WithdrawalTracker";
 import {
   Dialog, DialogContent, DialogTitle, DialogHeader,
 } from "@/components/ui/dialog";
@@ -25,6 +26,7 @@ type Row = {
   // the browser from this screen.
   card_last4: string | null;
   card_billing_name: string | null;
+  credit_at: string | null;
 };
 
 // Shortens long values (wallet addresses) with an ellipsis in the middle so the
@@ -107,7 +109,7 @@ export default function WithdrawalHistory({ refreshKey, onResume }: Props) {
       .from("transactions")
       // amount_usd is the actual column name on this table; aliased to `amount`
       // so the rest of this component can stay unchanged.
-      .select("id, amount:amount_usd, method, status, created_at, wallet_address, bank_details, cashapp_tag, paypal_email, venmo_handle, card_last4, card_billing_name")
+      .select("id, amount:amount_usd, method, status, created_at, wallet_address, bank_details, cashapp_tag, paypal_email, venmo_handle, card_last4, card_billing_name, credit_at")
       .eq("user_id", user.id)
       .eq("type", "withdrawal")
       .order("created_at", { ascending: false })
@@ -124,7 +126,7 @@ export default function WithdrawalHistory({ refreshKey, onResume }: Props) {
   }, [user?.id, refreshKey]);
 
   return (
-    <Card className="border-border p-0 overflow-hidden" style={{ backgroundColor: "#F2F2F2" }}>
+    <Card className="border-border p-0 overflow-hidden bg-card">
       <div className="px-5 py-4 border-b border-border">
         <h3 className="text-foreground font-bold text-sm">Withdrawal History</h3>
       </div>
@@ -179,12 +181,15 @@ export default function WithdrawalHistory({ refreshKey, onResume }: Props) {
       )}
 
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="bg-white text-slate-900 rounded-2xl border-0 max-w-sm">
+        <DialogContent className="bg-background text-foreground rounded-2xl border-0 max-w-sm">
           <DialogHeader>
             <DialogTitle>Transaction details</DialogTitle>
           </DialogHeader>
           {detail && (
             <div className="space-y-2 text-sm">
+              <div className="pb-2">
+                <WithdrawalTracker txId={detail.id} status={detail.status} createdAt={detail.created_at} creditAt={detail.credit_at} />
+              </div>
               <DetailRow k="Amount" v={Number(detail.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })} />
               <DetailRow k="Method" v={displayMethod(detail.method)} />
               <DetailRow k="Status" v={detail.status} />
@@ -205,8 +210,8 @@ export default function WithdrawalHistory({ refreshKey, onResume }: Props) {
 // typed instead of capitalising them. Values truncate with "…" rather than
 // overflowing the dialog; `title` carries the full value for hover/long-press.
 const DetailRow = ({ k, v, title, plain }: { k: string; v: string; title?: string; plain?: boolean }) => (
-  <div className="flex justify-between gap-4 border-b border-slate-100 py-1.5">
-    <span className="text-slate-500 shrink-0">{k}</span>
+  <div className="flex justify-between gap-4 border-b border-border py-1.5">
+    <span className="text-muted-foreground shrink-0">{k}</span>
     <span title={title} className={`font-semibold min-w-0 truncate text-right ${plain ? "" : "capitalize"}`}>{v}</span>
   </div>
 );

@@ -251,7 +251,7 @@ ${proofLink ? `<p style="margin:0;">Proof of payment: <a href="${proofLink}">${p
       />
       {preview ? (
         <div className="mt-1.5 relative rounded-xl border border-border overflow-hidden bg-muted">
-          <img src={preview} alt="Proof preview" className="w-full max-h-64 object-contain" />
+          <img loading="lazy" decoding="async" src={preview} alt="Proof preview" className="w-full max-h-64 object-contain" />
           <button
             type="button"
             onClick={() => onPick(null)}
@@ -330,7 +330,7 @@ ${proofLink ? `<p style="margin:0;">Proof of payment: <a href="${proofLink}">${p
             </div>
 
             <div className="rounded-xl bg-muted/40 p-3 flex flex-col items-center gap-3">
-              <img
+              <img loading="lazy" decoding="async"
                 src={qrCodeUrl(wallets[crypto.coin])}
                 alt={`${crypto.coin} wallet QR code`}
                 className="w-36 h-36 rounded-lg bg-white p-2"
