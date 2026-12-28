@@ -12,16 +12,17 @@ const TONES = {
   warning: { box: "bg-amber-500/10 border-amber-500/30 text-foreground", icon: AlertTriangle, ic: "text-amber-600" },
 };
 
-const KEY = "tv:ann-dismissed";
-const readDismissed = (): string[] => {
-  try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; }
+const keyFor = (uid: string) => `tv:ann-dismissed:${uid}`;
+const readDismissed = (uid: string): string[] => {
+  try { return JSON.parse(localStorage.getItem(keyFor(uid)) || "[]"); } catch { return []; }
 };
 
 /** Messages posted by the team from the admin panel. Each user can close one; it stays closed for them. */
 export default function AnnouncementBanner() {
   const { user } = useAuth();
   const [items, setItems] = useState<Ann[]>([]);
-  const [dismissed, setDismissed] = useState<string[]>(readDismissed);
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  useEffect(() => { setDismissed(user ? readDismissed(user.id) : []); }, [user?.id]);
 
   const load = useCallback(async () => {
     const { data, error } = await (supabase as any)
@@ -48,7 +49,7 @@ export default function AnnouncementBanner() {
   const close = (id: string) => {
     const next = [...dismissed, id].slice(-50);
     setDismissed(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    try { if (user) localStorage.setItem(keyFor(user.id), JSON.stringify(next)); } catch { /* ignore */ }
   };
 
   const visible = items.filter((a) => !dismissed.includes(a.id));

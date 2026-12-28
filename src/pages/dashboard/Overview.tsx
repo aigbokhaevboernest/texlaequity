@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Wallet, TrendingUp, Banknote, Star, ArrowDownToLine, ArrowUpFromLine, Users, LineChart, ChevronRight, X, Check } from "lucide-react";
+import { Wallet, TrendingUp, Banknote, Star, ArrowDownToLine, ArrowUpFromLine, Users, LineChart, ChevronRight, ChevronDown, X, Check } from "lucide-react";
 import { useLiveData } from "@/hooks/useLiveData";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useProfile } from "@/contexts/ProfileContext";
@@ -50,6 +50,7 @@ const Overview = () => {
 
   // Upgrade modal state
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [levelOpen, setLevelOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<typeof UPGRADE_PLANS[0] | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [upgrading, setUpgrading] = useState(false);
@@ -61,7 +62,7 @@ const Overview = () => {
       .select("id, type, method, amount_usd, status, created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .limit(5);
+      .limit(4);
     if (t.error) console.warn("[overview] tx fetch error:", t.error.message);
 
     let expert: Expert | null = null;
@@ -133,24 +134,11 @@ const Overview = () => {
     navigate("/dashboard/deposit");
   };
 
-  const stats = [
-    { icon: Wallet,    label: "Total Balance",  value: moneyOrSkeleton(Number(profile?.total_balance ?? 0)), cardBg: "bg-card" },
-    { icon: TrendingUp, label: "Profit",        value: moneyOrSkeleton(Number(profile?.profit ?? 0)),        cardBg: "bg-card" },
-    { icon: Banknote,  label: "Deposit",        value: moneyOrSkeleton(Number(profile?.deposit ?? 0)),       cardBg: "bg-card" },
-    {
-      icon: Star,
-      label: "Account Level",
-      value: profile?.account_level ?? (profileLoaded ? "Basic" : <span className="inline-block h-7 w-20 rounded bg-muted animate-pulse" />),
-      cardBg: "bg-muted/60",
-      isLevel: true,
-    },
-  ];
-
   const quick = [
     { to: "/dashboard/deposit",      label: "Deposit",       icon: ArrowDownToLine },
     { to: "/dashboard/withdraw",     label: "Withdraw",      icon: ArrowUpFromLine },
-    { to: "/dashboard/copy-experts", label: "Copy Experts",  icon: Users },
-    { to: "/dashboard/plans",        label: "Trading Plans", icon: LineChart },
+    { to: "/dashboard/copy-experts", label: "Copy",  icon: Users },
+    { to: "/dashboard/plans",        label: "Plans", icon: LineChart },
   ];
 
   return (
@@ -166,6 +154,8 @@ const Overview = () => {
           </p>
         </div>
       )}
+
+      <GettingStarted />
 
       <div>
         <p className="label-mono text-muted-foreground mb-2">Welcome back</p>
@@ -194,51 +184,60 @@ const Overview = () => {
         </Link>
       )}
 
-      <GettingStarted />
-
-      {/* Balance cards */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {stats.map((s) => (
-          <div key={s.label} className={`rounded-2xl border border-border ${s.cardBg} p-5`}>
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-9 h-9 rounded-xl bg-muted flex items-center justify-center">
-                <s.icon className="w-4 h-4 text-foreground/70" />
-              </div>
-              {/* Upgrade button — only on Account Level card */}
-              {(s as any).isLevel && (
-                <button
-                  onClick={() => setUpgradeOpen(true)}
-                  className="flex items-center gap-1 rounded-full bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-1 text-[11px] font-semibold transition-all"
-                >
-                  Upgrade <ChevronRight className="w-3 h-3" />
-                </button>
-              )}
-            </div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">{s.label}</p>
-            <p className="font-display text-2xl font-medium tracking-tight">{s.value}</p>
+      {/* Balance hero */}
+      <div className="rounded-2xl border border-border bg-card p-5 md:p-6">
+        <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Total balance</p>
+        <p className="font-display text-4xl font-medium tracking-tight">{moneyOrSkeleton(Number(profile?.total_balance ?? 0))}</p>
+        <div className="mt-4 grid grid-cols-2 gap-3 text-[13px]">
+          <div>
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Profit</p>
+            <p className="font-medium text-emerald-600">{moneyOrSkeleton(Number(profile?.profit ?? 0))}</p>
           </div>
+          <div>
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Deposit</p>
+            <p className="font-medium">{moneyOrSkeleton(Number(profile?.deposit ?? 0))}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Account level, right under the balance */}
+      {levelOpen ? (
+        <div>
+          <LevelLadder level={profile?.account_level} onRequest={() => setUpgradeOpen(true)} />
+          <button onClick={() => setLevelOpen(false)} className="mt-1 ml-auto flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+            Hide <ChevronDown className="w-3 h-3 rotate-180" />
+          </button>
+        </div>
+      ) : (
+        <div className="-mt-4 rounded-2xl border border-border bg-card px-4 py-3 flex items-center justify-between gap-3">
+          <button onClick={() => setLevelOpen(true)} className="min-w-0 flex-1 flex items-center gap-2 text-left text-[14px]">
+            <Star className="w-4 h-4 text-primary shrink-0" />
+            <span className="font-medium truncate">{profile?.account_level ?? (profileLoaded ? "Basic" : "…")}</span>
+            <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 ml-auto" />
+          </button>
+          <button onClick={() => setUpgradeOpen(true)} className="flex items-center gap-1 rounded-full bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-1 text-[11px] font-semibold shrink-0">
+            Upgrade <ChevronRight className="w-3 h-3" />
+          </button>
+        </div>
+      )}
+
+      {/* Quick actions */}
+      <div className="grid grid-cols-4 gap-2 sm:gap-3">
+        {quick.map((q, i) => (
+          <Link
+            key={q.to}
+            to={q.to}
+            className={`rounded-2xl border p-3 sm:p-4 flex flex-col items-center gap-1.5 text-center transition-all hover:-translate-y-0.5 ${i === 0 ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-foreground/40"}`}
+          >
+            <q.icon className={`w-5 h-5 ${i === 0 ? "" : "text-primary"}`} />
+            <span className="text-[11px] sm:text-[13px] font-medium leading-tight">{q.label}</span>
+          </Link>
         ))}
       </div>
 
       <PortfolioChart history={history} />
 
-      <div className="grid lg:grid-cols-2 gap-4">
-        <MarketPanel />
-        <LevelLadder level={profile?.account_level} onRequest={() => setUpgradeOpen(true)} />
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {quick.map((q) => (
-          <Link
-            key={q.to}
-            to={q.to}
-            className="rounded-2xl border border-border bg-card p-5 hover:border-foreground/40 hover:-translate-y-0.5 transition-all"
-          >
-            <q.icon className="w-5 h-5 mb-3 text-primary" />
-            <p className="font-medium text-[14px]">{q.label}</p>
-          </Link>
-        ))}
-      </div>
+      <MarketPanel collapsible />
 
       <EarningsHistory history={history} />
 

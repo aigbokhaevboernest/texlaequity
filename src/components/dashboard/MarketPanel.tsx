@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDownRight, ArrowUpRight, ChevronRight, ExternalLink } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { Line, LineChart, ResponsiveContainer, YAxis } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -17,7 +17,8 @@ function ago(sec: number) {
   return `${Math.floor(s / 86400)}d ago`;
 }
 
-export default function MarketPanel() {
+export default function MarketPanel({ collapsible = false }: { collapsible?: boolean }) {
+  const [open, setOpen] = useState(!collapsible);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [failed, setFailed] = useState(false);
   const [news, setNews] = useState<News[]>([]);
@@ -51,14 +52,40 @@ export default function MarketPanel() {
   const color = up ? "hsl(152 60% 38%)" : "hsl(0 72% 50%)";
   const series = (quote?.series ?? []).map((v, i) => ({ i, v }));
 
+  if (collapsible && !open) {
+    return (
+      <button onClick={() => setOpen(true)} aria-expanded="false"
+        className="w-full rounded-2xl border border-border bg-card px-4 py-3 flex items-center justify-between gap-3 text-left hover:border-foreground/30 transition-colors">
+        <span className="min-w-0 flex items-center gap-2 text-[14px]">
+          <span className="font-medium">Tesla</span>
+          {quote ? (
+            <>
+              <span className="font-display">{usd(quote.price)}</span>
+              <span className={`inline-flex items-center text-[12px] font-medium ${up ? "text-emerald-600" : "text-red-600"}`}>
+                {up ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
+                {Math.abs(quote.changePercent).toFixed(2)}%
+              </span>
+            </>
+          ) : <span className="skeleton-shimmer h-4 w-24 rounded" />}
+        </span>
+        <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+      </button>
+    );
+  }
+
   return (
     <section className="rounded-2xl border border-border bg-card p-5">
+      {collapsible && (
+        <button onClick={() => setOpen(false)} className="mb-2 -mt-1 ml-auto flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+          Hide <ChevronDown className="w-3 h-3 rotate-180" />
+        </button>
+      )}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Tesla · TSLA</p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">Tesla · TSLA</p>
             {quote && (
-              <span className={`text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full border ${quote.marketOpen ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30" : "bg-muted text-muted-foreground border-border"}`}>
+              <span className={`text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full border whitespace-nowrap ${quote.marketOpen ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30" : "bg-muted text-muted-foreground border-border"}`}>
                 {quote.marketOpen ? "Market open" : "Market closed"}
               </span>
             )}

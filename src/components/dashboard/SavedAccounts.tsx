@@ -34,7 +34,7 @@ export default function SavedAccounts({
 
   const startSave = () => {
     const c = current();
-    if (!c) { toast.error("Fill in the account details first, then tap Save."); return; }
+    if (!c) { toast.error("Fill in the account details first, then tap Save. Card details can\u2019t be saved."); return; }
     setNaming(c);
     setLabel(c.hint.slice(0, 40));
   };
