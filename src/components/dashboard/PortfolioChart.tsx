@@ -104,16 +104,18 @@ const PortfolioChart = ({ history }: { history: HistoryRow[] | null }) => {
   };
   const flat = points.every((p) => p.v === points[0].v);
   const sparse = (history?.length ?? 0) <= 1;
+  // Nothing to plot yet: a new account with no money and no history.
+  const empty = current === 0 && sparse;
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Portfolio value</p>
-          <p className="font-display text-3xl font-medium tracking-tight">
+          <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Total balance</p>
+          <p className="font-display text-4xl font-medium tracking-tight">
             {ready ? format(current) : <span className="inline-block h-8 w-32 rounded bg-muted animate-pulse" />}
           </p>
-          {ready && (
+          {ready && !empty && (
             <p className={`mt-1 inline-flex items-center gap-1 text-[13px] font-medium ${up ? "text-emerald-600" : "text-red-600"}`}>
               {up ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
               {up ? "+" : "-"}{format(Math.abs(change))}
@@ -122,7 +124,7 @@ const PortfolioChart = ({ history }: { history: HistoryRow[] | null }) => {
             </p>
           )}
         </div>
-        <div className="flex rounded-full bg-muted p-1">
+        {!empty && <div className="flex rounded-full bg-muted p-1">
           {RANGES.map((r) => (
             <button
               key={r.key}
@@ -134,10 +136,21 @@ const PortfolioChart = ({ history }: { history: HistoryRow[] | null }) => {
               {r.key}
             </button>
           ))}
+        </div>}
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-3 text-[13px]">
+        <div>
+          <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Profit</p>
+          <p className="font-medium text-emerald-600">{ready ? format(Number(profile?.profit ?? 0)) : "—"}</p>
+        </div>
+        <div>
+          <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Deposit</p>
+          <p className="font-medium">{ready ? format(Number(profile?.deposit ?? 0)) : "—"}</p>
         </div>
       </div>
 
-      <div className="mt-4 h-52 -mx-2">
+      {!empty && <div className="mt-4 h-52 -mx-2">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={points} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
             <defs>
@@ -158,7 +171,7 @@ const PortfolioChart = ({ history }: { history: HistoryRow[] | null }) => {
             <Area type="stepAfter" dataKey="v" stroke={stroke} strokeWidth={2} fill="url(#pfFill)" isAnimationActive animationDuration={700} />
           </AreaChart>
         </ResponsiveContainer>
-      </div>
+      </div>}
 
       {sparse && (
         <p className="mt-2 text-[12px] text-muted-foreground">

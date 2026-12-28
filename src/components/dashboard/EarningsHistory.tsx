@@ -21,6 +21,9 @@ const EarningsHistory = ({ history }: { history: HistoryRow[] | null }) => {
     };
   }, [history]);
 
+  // Nothing to show until the first profit is credited.
+  if (items.length === 0) return null;
+
   return (
     <section>
       <div className="flex items-end justify-between mb-4">
@@ -39,14 +42,6 @@ const EarningsHistory = ({ history }: { history: HistoryRow[] | null }) => {
       </div>
 
       <div className="rounded-2xl border border-border bg-card overflow-hidden">
-        {history === null ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">Loading…</div>
-        ) : items.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            No earnings recorded yet. Profit credited to your account will be listed here.
-          </div>
-        ) : (
-          <>
             {items.slice(0, shown).map((r) => {
               const gain = r.profit_delta > 0;
               return (
@@ -71,10 +66,7 @@ const EarningsHistory = ({ history }: { history: HistoryRow[] | null }) => {
                 Show more
               </button>
             )}
-          </>
-        )}
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">Earnings are tracked from the day this feature launched.</p>
     </section>
   );
 };

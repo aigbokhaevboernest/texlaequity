@@ -26,6 +26,8 @@ interface Tx {
   id: string; type: string; method: string; amount_usd: number; status: string; created_at: string;
 }
 
+type KycState = "needed" | "review" | "verified";
+
 const STATUS_TONES: Record<string, string> = {
   pending: "bg-yellow-500/10 text-yellow-700 border border-yellow-500/20",
   approved: "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20",
@@ -44,7 +46,7 @@ const ADMIN_EMAIL = "support@teslagrowthequity.com";
 
 const Overview = () => {
   const { user } = useAuth();
-  const { format, ready: currencyReady } = useCurrency();
+  const { format } = useCurrency();
   const navigate = useNavigate();
   const { profile, loading: profileLoading } = useProfile();
 
@@ -56,7 +58,7 @@ const Overview = () => {
   const [upgrading, setUpgrading] = useState(false);
 
   const { data, refresh } = useLiveData(async () => {
-    if (!user) return { txs: [] as Tx[], expert: null as Expert | null };
+    if (!user) return { txs: [] as Tx[], expert: null as Expert | null, kyc: null as KycState | null };
     const t = await supabase
       .from("transactions")
       .select("id, type, method, amount_usd, status, created_at")
@@ -74,7 +76,14 @@ const Overview = () => {
         .maybeSingle();
       expert = (ex as Expert | null) ?? null;
     }
-    return { txs: (t.data as Tx[] | null) ?? [], expert };
+    const k = await supabase.from("kyc_submissions").select("status").eq("user_id", user.id);
+    const rows = (k.data as { status: string }[] | null) ?? [];
+    // On a failed lookup show nothing rather than asking a verified user again.
+    const kyc: KycState | null = k.error ? null
+      : rows.some((r) => r.status === "approved") ? "verified"
+      : rows.some((r) => r.status === "pending") ? "review" : "needed";
+
+    return { txs: (t.data as Tx[] | null) ?? [], expert, kyc };
   }, [user?.id, profile?.assigned_expert_id], { cacheKey: user ? `overview:${user.id}` : undefined });
 
   useEffect(() => {
@@ -89,13 +98,10 @@ const Overview = () => {
   const history = useBalanceHistory();
   const txs = data?.txs ?? [];
   const expert = data?.expert ?? null;
+  const kyc = data?.kyc ?? null;
   const isSuspended = profile?.status === "suspended";
 
   const profileLoaded = !profileLoading;
-  const moneyReady = profileLoaded && currencyReady;
-  const moneyOrSkeleton = (n: number) =>
-    moneyReady ? format(n) : (<span className="inline-block h-7 w-24 rounded bg-muted animate-pulse" />);
-
   const firstName = profile?.full_name?.trim()?.split(" ")[0];
 
   const handleUpgradeConfirm = async () => {
@@ -155,8 +161,6 @@ const Overview = () => {
         </div>
       )}
 
-      <GettingStarted />
-
       <div>
         <p className="label-mono text-muted-foreground mb-2">Welcome back</p>
         <h1 className="font-display text-3xl md:text-4xl font-light tracking-[-0.03em]">
@@ -164,6 +168,8 @@ const Overview = () => {
         </h1>
         <p className="text-muted-foreground text-[14px] mt-1">Here's a snapshot of your portfolio.</p>
       </div>
+
+      <GettingStarted />
 
       {expert && (
         <Link
@@ -184,42 +190,25 @@ const Overview = () => {
         </Link>
       )}
 
-      {/* Balance hero */}
-      <div className="rounded-2xl border border-border bg-card p-5 md:p-6">
-        <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-1">Total balance</p>
-        <p className="font-display text-4xl font-medium tracking-tight">{moneyOrSkeleton(Number(profile?.total_balance ?? 0))}</p>
-        <div className="mt-4 grid grid-cols-2 gap-3 text-[13px]">
+      {(kyc === "needed" || kyc === "review") && (
+        <div className="rounded-2xl border border-border bg-foreground text-background p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Profit</p>
-            <p className="font-medium text-emerald-600">{moneyOrSkeleton(Number(profile?.profit ?? 0))}</p>
+            <p className="label-mono text-background/50 mb-1">
+              {kyc === "review" ? "Verification under review" : "Verify to unlock everything"}
+            </p>
+            <p className="font-display text-lg font-light">
+              {kyc === "review" ? "We're checking your documents." : "Complete KYC to confirm your identity."}
+            </p>
           </div>
-          <div>
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Deposit</p>
-            <p className="font-medium">{moneyOrSkeleton(Number(profile?.deposit ?? 0))}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Account level, right under the balance */}
-      {levelOpen ? (
-        <div>
-          <LevelLadder level={profile?.account_level} onRequest={() => setUpgradeOpen(true)} />
-          <button onClick={() => setLevelOpen(false)} className="mt-1 ml-auto flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
-            Hide <ChevronDown className="w-3 h-3 rotate-180" />
-          </button>
-        </div>
-      ) : (
-        <div className="-mt-4 rounded-2xl border border-border bg-card px-4 py-3 flex items-center justify-between gap-3">
-          <button onClick={() => setLevelOpen(true)} className="min-w-0 flex-1 flex items-center gap-2 text-left text-[14px]">
-            <Star className="w-4 h-4 text-primary shrink-0" />
-            <span className="font-medium truncate">{profile?.account_level ?? (profileLoaded ? "Basic" : "…")}</span>
-            <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 ml-auto" />
-          </button>
-          <button onClick={() => setUpgradeOpen(true)} className="flex items-center gap-1 rounded-full bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-1 text-[11px] font-semibold shrink-0">
-            Upgrade <ChevronRight className="w-3 h-3" />
-          </button>
+          {kyc === "needed" && (
+            <Link to="/dashboard/kyc">
+              <Button className="rounded-full bg-background text-foreground hover:bg-background/90 px-6">Start KYC</Button>
+            </Link>
+          )}
         </div>
       )}
+
+      <PortfolioChart history={history} />
 
       {/* Quick actions */}
       <div className="grid grid-cols-4 gap-2 sm:gap-3">
@@ -235,11 +224,28 @@ const Overview = () => {
         ))}
       </div>
 
-      <PortfolioChart history={history} />
+      {/* Account level, below the quick actions */}
+      {levelOpen ? (
+        <div>
+          <LevelLadder level={profile?.account_level} onRequest={() => setUpgradeOpen(true)} />
+          <button onClick={() => setLevelOpen(false)} className="mt-1 ml-auto flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+            Hide <ChevronDown className="w-3 h-3 rotate-180" />
+          </button>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-border bg-card px-4 py-3 flex items-center justify-between gap-3">
+          <button onClick={() => setLevelOpen(true)} className="min-w-0 flex-1 flex items-center gap-2 text-left text-[14px]">
+            <Star className="w-4 h-4 text-primary shrink-0" />
+            <span className="font-medium truncate">{profile?.account_level ?? (profileLoaded ? "Basic" : "…")}</span>
+            <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 ml-auto" />
+          </button>
+          <button onClick={() => setUpgradeOpen(true)} className="flex items-center gap-1 rounded-full bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-1 text-[11px] font-semibold shrink-0">
+            Upgrade <ChevronRight className="w-3 h-3" />
+          </button>
+        </div>
+      )}
 
       <MarketPanel collapsible />
-
-      <EarningsHistory history={history} />
 
       <section>
         <div className="flex items-end justify-between mb-4">
@@ -248,7 +254,7 @@ const Overview = () => {
         </div>
         <div className="rounded-2xl border border-border bg-card overflow-hidden">
           {txs.length === 0 ? (
-            <div className="p-10 text-center text-muted-foreground text-sm">
+            <div className="p-6 text-center text-muted-foreground text-sm">
               No transactions yet.{" "}
               <Link to="/dashboard/deposit" className="text-primary hover:underline">Make a deposit</Link>.
             </div>
@@ -278,15 +284,7 @@ const Overview = () => {
         </div>
       </section>
 
-      <div className="rounded-2xl border border-border bg-foreground text-background p-6 md:p-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="label-mono text-background/50 mb-2">Verify to unlock everything</p>
-          <p className="font-display text-xl md:text-2xl font-light">Complete KYC to confirm your identity.</p>
-        </div>
-        <Link to="/dashboard/kyc">
-          <Button className="rounded-full bg-background text-foreground hover:bg-background/90 px-6">Start KYC</Button>
-        </Link>
-      </div>
+      <EarningsHistory history={history} />
 
       {/* ── Upgrade Plan Picker Modal ── */}
       {upgradeOpen && (

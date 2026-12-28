@@ -33,6 +33,22 @@ export default function GettingStarted() {
         db.from("cybercab_investments").select("id", { count: "exact", head: true }).eq("user_id", user.id),
         db.from("copy_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", user.id),
       ]);
+      if (!alive) return;
+
+      const stateOf = (rows: { status: string }[]): State =>
+        rows.some((r) => r.status === "approved" || r.status === "completed") ? "done"
+          : rows.some((r) => r.status === "pending") ? "progress" : "todo";
+      const depState = stateOf(dep.data ?? []);
+      const wdState = stateOf(wd.data ?? []);
+
+      const invested = (stock.count ?? 0) + (cyber.count ?? 0) + (copy.count ?? 0) > 0 || (profile?.account_level && profile.account_level !== "Basic");
+
+      setSteps([
+        { key: "account", title: "Create your account", hint: "Done — welcome aboard.", to: "/dashboard", state: "done" },
+        { key: "deposit", title: "Make your first deposit", hint: depState === "progress" ? "Pending confirmation" : "Fund your account", to: "/dashboard/deposit", state: depState },
+        { key: "invest", title: "Start investing", hint: "Pick a plan, copy an expert or buy Tesla stock", to: "/dashboard/plans", state: invested ? "done" : "todo" },
+        { key: "withdraw", title: "Make your first withdrawal", hint: wdState === "progress" ? "Being processed" : "Cash out your earnings", to: "/dashboard/withdraw", state: wdState },
+      ]);
     })();
     return () => { alive = false; };
   }, [user?.id, profile?.account_level]);
