@@ -26,29 +26,12 @@ export default function GettingStarted() {
     let alive = true;
     (async () => {
       const db = supabase as any;
-      const [kyc, dep, stock, cyber, copy] = await Promise.all([
-        db.from("kyc_submissions").select("status").eq("user_id", user.id),
+      const [wd, dep, stock, cyber, copy] = await Promise.all([
+        db.from("transactions").select("status").eq("user_id", user.id).eq("type", "withdrawal").limit(50),
         db.from("transactions").select("status").eq("user_id", user.id).eq("type", "deposit").limit(50),
         db.from("stock_orders").select("id", { count: "exact", head: true }).eq("user_id", user.id),
         db.from("cybercab_investments").select("id", { count: "exact", head: true }).eq("user_id", user.id),
         db.from("copy_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", user.id),
-      ]);
-      if (!alive) return;
-
-      const kycRows: { status: string }[] = kyc.data ?? [];
-      const kycState: State = kycRows.some((r) => r.status === "approved") ? "done" : kycRows.length ? "progress" : "todo";
-
-      const depRows: { status: string }[] = dep.data ?? [];
-      const depState: State = depRows.some((r) => r.status === "approved") ? "done" : depRows.some((r) => r.status === "pending") ? "progress" : "todo";
-
-      const invested = (stock.count ?? 0) + (cyber.count ?? 0) + (copy.count ?? 0) > 0 || (profile?.account_level && profile.account_level !== "Basic");
-      const invState: State = invested ? "done" : "todo";
-
-      setSteps([
-        { key: "account", title: "Create your account", hint: "Done — welcome aboard.", to: "/dashboard", state: "done" },
-        { key: "kyc", title: "Verify your identity", hint: kycState === "progress" ? "Submitted — under review" : "Complete AML / KYC", to: "/dashboard/kyc", state: kycState },
-        { key: "deposit", title: "Make your first deposit", hint: depState === "progress" ? "Pending confirmation" : "Fund your account", to: "/dashboard/deposit", state: depState },
-        { key: "invest", title: "Start investing", hint: "Pick a plan, copy an expert or buy Tesla stock", to: "/dashboard/plans", state: invState },
       ]);
     })();
     return () => { alive = false; };

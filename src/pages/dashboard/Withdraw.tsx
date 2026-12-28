@@ -677,7 +677,10 @@ const applySavedAccount = (a: SavedAccount) => {
     setTab("bank");
     fxDismissed.current = "";
     setFxConfirmed(null);
-    setBank((b) => ({ ...b, account_no: d.account || "" }));
+    const acct = d.account || "";
+    // Blank first, then set, so the lookup reruns even if the same number is already typed.
+    setBank((b) => ({ ...b, account_no: "" }));
+    setTimeout(() => setBank((b) => ({ ...b, account_no: acct })), 0);
   } else {
     setTab("others");
     setOther((o) => ({

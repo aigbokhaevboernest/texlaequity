@@ -33,7 +33,9 @@ Deno.serve(async (req) => {
     const previousClose = meta.previousClose ?? meta.chartPreviousClose;
     const change = price - previousClose;
     const changePercent = (change / previousClose) * 100;
-    const marketOpen = meta.marketState === "REGULAR";
+    const reg = meta.currentTradingPeriod?.regular;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const marketOpen = reg ? nowSec >= reg.start && nowSec <= reg.end : meta.marketState === "REGULAR";
 
     // Intraday closes for the small trend line (at most ~48 points). Optional:
     // if anything is missing the quote still works without it.
