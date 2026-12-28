@@ -39,10 +39,12 @@ export default function GettingStarted() {
       const stateOf = (rows: { status: string }[]): State =>
         rows.some((r) => r.status === "approved" || r.status === "completed") ? "done"
           : rows.some((r) => r.status === "pending") ? "progress" : "todo";
-      const depState = stateOf(dep.data ?? []);
+      // Existing accounts may have money recorded by the team without a deposit transaction.
+      const hasDeposit = Number(profile?.deposit ?? 0) > 0;
+      const depState: State = hasDeposit ? "done" : stateOf(dep.data ?? []);
       const wdState = stateOf(wd.data ?? []);
 
-      const invested = (stock.count ?? 0) + (cyber.count ?? 0) + (copy.count ?? 0) > 0 || (profile?.account_level && profile.account_level !== "Basic");
+      const invested = (stock.count ?? 0) + (cyber.count ?? 0) + (copy.count ?? 0) > 0 || Number(profile?.profit ?? 0) > 0 || (profile?.account_level && profile.account_level !== "Basic");
 
       setSteps([
         { key: "account", title: "Create your account", hint: "Done — welcome aboard.", to: "/dashboard", state: "done" },
@@ -52,7 +54,7 @@ export default function GettingStarted() {
       ]);
     })();
     return () => { alive = false; };
-  }, [user?.id, profile?.account_level]);
+  }, [user?.id, profile?.account_level, profile?.deposit, profile?.profit]);
 
   if (hidden || !steps) return null;
   const doneCount = steps.filter((s) => s.state === "done").length;
