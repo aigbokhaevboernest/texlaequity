@@ -103,6 +103,8 @@ const Overview = () => {
 
   const profileLoaded = !profileLoading;
   const firstName = profile?.full_name?.trim()?.split(" ")[0];
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   const handleUpgradeConfirm = async () => {
     if (!selectedPlan || !user) return;
@@ -143,8 +145,8 @@ const Overview = () => {
   const quick = [
     { to: "/dashboard/deposit",      label: "Deposit",       icon: ArrowDownToLine },
     { to: "/dashboard/withdraw",     label: "Withdraw",      icon: ArrowUpFromLine },
-    { to: "/dashboard/copy-experts", label: "Copy",  icon: Users },
-    { to: "/dashboard/plans",        label: "Plans", icon: LineChart },
+    { to: "/dashboard/copy-experts", label: "Copy experts",  icon: Users },
+    { to: "/dashboard/plans",        label: "Trading plans", icon: LineChart },
   ];
 
   return (
@@ -162,11 +164,8 @@ const Overview = () => {
       )}
 
       <div>
-        <p className="label-mono text-muted-foreground mb-2">Welcome back</p>
-        <h1 className="font-display text-3xl md:text-4xl font-light tracking-[-0.03em]">
-          {firstName ? `${firstName}.` : "Welcome."}
-        </h1>
-        <p className="text-muted-foreground text-[14px] mt-1">Here's a snapshot of your portfolio.</p>
+        <p className="text-[13px] text-muted-foreground">{greeting}</p>
+        <h1 className="font-display text-2xl md:text-3xl font-semibold tracking-[-0.02em]">{firstName ?? "Welcome"}</h1>
       </div>
 
       <GettingStarted />
@@ -190,62 +189,38 @@ const Overview = () => {
         </Link>
       )}
 
-      {(kyc === "needed" || kyc === "review") && (
-        <div className="rounded-2xl border border-border bg-foreground text-background p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="label-mono text-background/50 mb-1">
-              {kyc === "review" ? "Verification under review" : "Verify to unlock everything"}
-            </p>
-            <p className="font-display text-lg font-light">
-              {kyc === "review" ? "We're checking your documents." : "Complete KYC to confirm your identity."}
-            </p>
-          </div>
-          {kyc === "needed" && (
-            <Link to="/dashboard/kyc">
-              <Button className="rounded-full bg-background text-foreground hover:bg-background/90 px-6">Start KYC</Button>
+      <PortfolioChart history={history} bento>
+        {/* Quick actions */}
+        <div className="grid grid-cols-2 gap-3">
+          {quick.map((q, i) => (
+            <Link
+              key={q.to}
+              to={q.to}
+              className={`rounded-2xl flex items-center justify-center gap-2 py-3.5 text-[13px] font-semibold transition-all hover:-translate-y-0.5 ${
+                i === 0 ? "bg-foreground text-background" : "border border-border bg-card hover:border-foreground/40"
+              }`}
+            >
+              <q.icon className="w-4 h-4" /> {q.label}
             </Link>
-          )}
+          ))}
         </div>
-      )}
 
-      <PortfolioChart history={history} />
-
-      {/* Quick actions */}
-      <div className="grid grid-cols-4 gap-2 sm:gap-3">
-        {quick.map((q, i) => (
-          <Link
-            key={q.to}
-            to={q.to}
-            className={`rounded-2xl border p-3 sm:p-4 flex flex-col items-center gap-1.5 text-center transition-all hover:-translate-y-0.5 ${i === 0 ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:border-foreground/40"}`}
-          >
-            <q.icon className={`w-5 h-5 ${i === 0 ? "" : "text-primary"}`} />
-            <span className="text-[11px] sm:text-[13px] font-medium leading-tight">{q.label}</span>
-          </Link>
-        ))}
-      </div>
-
-      {/* Account level, below the quick actions */}
-      {levelOpen ? (
-        <div>
-          <LevelLadder level={profile?.account_level} onRequest={() => setUpgradeOpen(true)} />
-          <button onClick={() => setLevelOpen(false)} className="mt-1 ml-auto flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
-            Hide <ChevronDown className="w-3 h-3 rotate-180" />
-          </button>
+        {/* Level and Tesla tiles */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-3xl border border-border bg-card p-4">
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Level</p>
+            <button onClick={() => setLevelOpen((v) => !v)} className="mt-1 flex items-center gap-1.5 font-display text-xl font-semibold tracking-tight text-left">
+              <Star className="w-4 h-4 text-primary shrink-0" />
+              <span className="truncate">{profile?.account_level ?? (profileLoaded ? "Basic" : "…")}</span>
+            </button>
+            <button onClick={() => setUpgradeOpen(true)} className="mt-1 inline-flex items-center gap-0.5 text-[12px] font-semibold text-primary">
+              Upgrade <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <MarketPanel tile />
         </div>
-      ) : (
-        <div className="rounded-2xl border border-border bg-card px-4 py-3 flex items-center justify-between gap-3">
-          <button onClick={() => setLevelOpen(true)} className="min-w-0 flex-1 flex items-center gap-2 text-left text-[14px]">
-            <Star className="w-4 h-4 text-primary shrink-0" />
-            <span className="font-medium truncate">{profile?.account_level ?? (profileLoaded ? "Basic" : "…")}</span>
-            <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 ml-auto" />
-          </button>
-          <button onClick={() => setUpgradeOpen(true)} className="flex items-center gap-1 rounded-full bg-primary/10 hover:bg-primary/20 text-primary px-2.5 py-1 text-[11px] font-semibold shrink-0">
-            Upgrade <ChevronRight className="w-3 h-3" />
-          </button>
-        </div>
-      )}
-
-      <MarketPanel collapsible />
+        {levelOpen && <LevelLadder level={profile?.account_level} onRequest={() => setUpgradeOpen(true)} />}
+      </PortfolioChart>
 
       <section>
         <div className="flex items-end justify-between mb-4">
@@ -285,6 +260,24 @@ const Overview = () => {
       </section>
 
       <EarningsHistory history={history} />
+
+      {(kyc === "needed" || kyc === "review") && (
+        <div className="rounded-2xl border border-border bg-foreground text-background p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="label-mono text-background/50 mb-1">
+              {kyc === "review" ? "Verification under review" : "Verify to unlock everything"}
+            </p>
+            <p className="font-display text-lg font-light">
+              {kyc === "review" ? "We're checking your documents." : "Complete KYC to confirm your identity."}
+            </p>
+          </div>
+          {kyc === "needed" && (
+            <Link to="/dashboard/kyc">
+              <Button className="rounded-full bg-background text-foreground hover:bg-background/90 px-6">Start KYC</Button>
+            </Link>
+          )}
+        </div>
+      )}
 
       {/* ── Upgrade Plan Picker Modal ── */}
       {upgradeOpen && (

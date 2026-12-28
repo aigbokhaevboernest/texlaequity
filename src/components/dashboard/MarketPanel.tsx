@@ -17,7 +17,7 @@ function ago(sec: number) {
   return `${Math.floor(s / 86400)}d ago`;
 }
 
-export default function MarketPanel({ collapsible = false }: { collapsible?: boolean }) {
+export default function MarketPanel({ collapsible = false, tile = false }: { collapsible?: boolean; tile?: boolean }) {
   const [open, setOpen] = useState(!collapsible);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [failed, setFailed] = useState(false);
@@ -51,6 +51,23 @@ export default function MarketPanel({ collapsible = false }: { collapsible?: boo
   const up = (quote?.change ?? 0) >= 0;
   const color = up ? "hsl(152 60% 38%)" : "hsl(0 72% 50%)";
   const series = (quote?.series ?? []).map((v, i) => ({ i, v }));
+
+  if (tile) {
+    return (
+      <Link to="/dashboard/tesla-stock" className="rounded-3xl border border-border bg-card p-4 block hover:border-foreground/30 transition-colors">
+        <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Tesla</p>
+        {quote ? (
+          <>
+            <p className="font-display text-xl font-semibold tracking-tight mt-1">{usd(quote.price)}</p>
+            <p className={`mt-1 inline-flex items-center gap-0.5 text-[12px] font-semibold ${up ? "text-emerald-600" : "text-red-600"}`}>
+              {up ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
+              {Math.abs(quote.changePercent).toFixed(2)}%
+            </p>
+          </>
+        ) : <div className="skeleton-shimmer h-6 w-24 rounded mt-2" />}
+      </Link>
+    );
+  }
 
   if (collapsible && !open) {
     return (

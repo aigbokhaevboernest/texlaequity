@@ -60,7 +60,7 @@ export function useBalanceHistory() {
   return rows;
 }
 
-const PortfolioChart = ({ history }: { history: HistoryRow[] | null }) => {
+const PortfolioChart = ({ history, bento = false, children }: { history: HistoryRow[] | null; bento?: boolean; children?: React.ReactNode }) => {
   const { format, ready } = useCurrency();
   const { profile } = useProfile();
   const [range, setRange] = useState<(typeof RANGES)[number]["key"]>("1M");
@@ -106,6 +106,93 @@ const PortfolioChart = ({ history }: { history: HistoryRow[] | null }) => {
   const sparse = (history?.length ?? 0) <= 1;
   // Nothing to plot yet: a new account with no money and no history.
   const empty = current === 0 && sparse;
+
+  const ranges = !empty && (
+    <div className="flex rounded-full bg-muted p-1">
+      {RANGES.map((r) => (
+        <button
+          key={r.key}
+          onClick={() => setRange(r.key)}
+          className={`px-3 py-1 text-[12px] font-medium rounded-full transition-all ${
+            range === r.key ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {r.key}
+        </button>
+      ))}
+    </div>
+  );
+
+  const chart = !empty && (
+    <div className="mt-4 h-52 -mx-2">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={points} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+          <defs>
+            <linearGradient id="pfFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={stroke} stopOpacity={0.25} />
+              <stop offset="100%" stopColor={stroke} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]}
+            tickFormatter={fmtTick} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={40} />
+          <YAxis hide domain={flat ? [(d: number) => d * 0.9, (d: number) => d * 1.1 || 1] : ["dataMin", "dataMax"]} />
+          <Tooltip
+            cursor={{ stroke: "hsl(var(--border))" }}
+            contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", fontSize: 12 }}
+            labelFormatter={(t) => new Date(Number(t)).toLocaleString()}
+            formatter={(v: number) => [format(v), "Balance"]}
+          />
+          <Area type="stepAfter" dataKey="v" stroke={stroke} strokeWidth={2} fill="url(#pfFill)" isAnimationActive animationDuration={700} />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+
+  const sparseNote = sparse && (
+    <p className="mt-2 text-[12px] text-muted-foreground">
+      Your chart builds up as your balance changes — new deposits, profits and withdrawals will appear here.
+    </p>
+  );
+
+  if (bento) {
+    const skel = <span className="inline-block h-9 w-36 rounded bg-white/20 animate-pulse" />;
+    return (
+      <div className="space-y-3">
+        <div className="rounded-3xl bg-primary text-primary-foreground p-5 shadow-lg shadow-primary/20">
+          <p className="text-[11px] uppercase tracking-wider text-primary-foreground/70">Total balance</p>
+          <p className="font-display text-4xl sm:text-5xl font-semibold tracking-tight mt-1">{ready ? format(current) : skel}</p>
+          {ready && !empty && (
+            <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-[12px] font-semibold">
+              {up ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
+              {up ? "+" : "-"}{format(Math.abs(change))}{pts_pct(pct)}
+              <span className="font-normal opacity-80">· {range === "All" ? "all time" : `past ${range}`}</span>
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-3xl border border-border bg-card p-4">
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Profit</p>
+            <p className="font-display text-2xl font-semibold tracking-tight text-emerald-600 mt-1">{ready ? format(Number(profile?.profit ?? 0)) : "—"}</p>
+          </div>
+          <div className="rounded-3xl border border-border bg-card p-4">
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Deposit</p>
+            <p className="font-display text-2xl font-semibold tracking-tight mt-1">{ready ? format(Number(profile?.deposit ?? 0)) : "—"}</p>
+          </div>
+        </div>
+        {children}
+        {!empty && (
+          <div className="rounded-3xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="font-medium text-[14px]">Portfolio</p>
+              {ranges}
+            </div>
+            {chart}
+            {sparseNote}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5">
