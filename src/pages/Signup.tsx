@@ -239,27 +239,22 @@ const Signup = () => {
     }
 
     if (data.user) {
-      const { error: profileError } = await supabase.from("profiles").upsert({
+      // Nothing goes into profiles yet. The details wait here until an admin approves.
+      const { error: profileError } = await (supabase as any).from("pending_registrations").insert({
         user_id: data.user.id,
+        email: form.email.trim().toLowerCase(),
         full_name: form.full_name.trim(),
         username: form.username.trim(),
-        email: form.email.trim().toLowerCase(),
         phone: form.phone.trim(),
         gender: form.gender,
         country: form.country,
         currency: form.currency,
-        account_level: "Basic",
         account_type: accountType,
-        status: "pending", // becomes active once the email code is confirmed or an admin approves
-        updated_at: new Date().toISOString(),
-        deposit: 0,
-        profit: 0,
-        total_balance: 0,
-      } as any);
+      });
 
       if (profileError) {
         console.error("Profile creation failed:", profileError);
-        toast.error("Account created but profile setup failed. Please contact support.");
+        toast.error("Your registration could not be submitted. Please try again or contact support.");
         setLoading(false);
         return;
       }
@@ -272,9 +267,9 @@ const Signup = () => {
         body: {
           to: form.email.trim().toLowerCase(),
           first_name: form.full_name.trim().split(" ")[0] || "",
-          subject: "Welcome to Tesla Equity",
-          message: `<p style="margin:0 0 12px 0;">Welcome aboard! Your account has been created successfully. You're all set to start exploring your dashboard.</p>
-<p style="margin:0 0 4px 0;">Here are your account details:</p>
+          subject: "We received your Tesla Equity registration",
+          message: `<p style="margin:0 0 12px 0;">Thank you for registering. We received your details and our team is reviewing them. You will be able to use your account as soon as it is approved, and we will email you when that happens.</p>
+<p style="margin:0 0 4px 0;">Here are the details you submitted:</p>
 <p style="margin:0 0 2px 0;">Username: <strong>${form.username.trim()}</strong></p>
 <p style="margin:0 0 2px 0;">Account Type: <strong>${accountType}</strong></p>
 <p style="margin:0 0 12px 0;">Currency: <strong>${form.currency}</strong></p>
@@ -286,7 +281,7 @@ const Signup = () => {
     }
 
     setLoading(false);
-    toast.success("Account created. Check your email for the confirmation code.");
+    toast.success("Registration received. Check your email for the confirmation code.");
     nav("/verify-email", { replace: true });
   };
 

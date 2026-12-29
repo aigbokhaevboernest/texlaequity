@@ -87,7 +87,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (profile && profile.email_verified === false) return <Navigate to="/verify-email" replace />;
+  // No profile yet means the registration is still waiting for admin approval.
+  if (!profile || profile.email_verified === false) return <Navigate to="/verify-email" replace />;
 
   const isSuspended = profile?.status === "suspended";
   const path = location.pathname;
