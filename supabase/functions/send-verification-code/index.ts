@@ -43,8 +43,16 @@ Deno.serve(async (req) => {
     if (!user?.email) return json({ ok: false, error: "Please sign in again." }, 401);
 
     const admin = createClient(url, SERVICE_KEY);
-    const { data: prof } = await admin
+    let { data: prof } = await admin
       .from("profiles").select("email_verified, full_name").eq("user_id", user.id).maybeSingle();
+    if (!prof) {
+      // Waiting for admin approval: there is no profile yet, only the submitted registration.
+      const { data: reg } = await admin
+        .from("pending_registrations").select("email_verified, full_name")
+        .eq("user_id", user.id).eq("status", "pending").maybeSingle();
+      if (!reg) return json({ ok: false, error: "We couldn't find your registration. Please sign up again." }, 404);
+      prof = reg;
+    }
     if (prof?.email_verified) return json({ ok: true, already_verified: true });
 
     const now = Date.now();
@@ -89,7 +97,7 @@ Deno.serve(async (req) => {
 <img src="${url}/storage/v1/object/public/app-assets/tesla-wordmark.png" width="200" alt="Tesla Equity" style="display:block;width:200px;max-width:100%;height:auto;border:0;"></td></tr>
 <tr><td bgcolor="#ffffff" style="background-color:#ffffff;padding:28px 24px;font-family:Arial,Helvetica,sans-serif;">
 <p style="margin:0 0 14px 0;font-size:16px;line-height:1.5;color:#111827;">Hello ${first.replace(/[<>&"]/g, "")},</p>
-<p style="margin:0;font-size:15px;line-height:1.6;color:#374151;">Use this code to confirm your email address and finish creating your Tesla Equity account:</p>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#374151;">Use this code to confirm your email address for your Tesla Equity registration. Your account is activated once our team approves it:</p>
 <p style="font-size:34px;letter-spacing:8px;font-weight:bold;color:#111827;text-align:center;margin:24px 0;">${code}</p>
 <p style="margin:0;font-size:14px;line-height:1.6;color:#6B7280;">The code expires in 15 minutes. If you did not create an account, you can ignore this email. Never share this code with anyone.</p></td></tr>
 <tr><td align="center" bgcolor="#0A1428" style="background-color:#0A1428;padding:20px 16px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#9CA3AF;">

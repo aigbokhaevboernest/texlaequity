@@ -67,7 +67,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
     if (error) console.warn("[profile] fetch error:", error.message);
 
-    if (!data && !error && attempt < MAX_FETCH_RETRIES) {
+    if (!data && attempt < MAX_FETCH_RETRIES) {
       // No row yet (most likely: right after signup, insert hasn't landed).
       // Stay in "loading" and try again shortly rather than giving up.
       setTimeout(() => {
@@ -76,6 +76,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    // A failed lookup must not wipe a profile we already have.
+    if (error && !data) { setLoading(false); return; }
     setProfile((data as Profile | null) ?? null);
     setLoading(false);
   }, [user?.id]);
