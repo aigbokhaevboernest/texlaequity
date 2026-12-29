@@ -142,13 +142,6 @@ const Overview = () => {
     navigate("/dashboard/deposit");
   };
 
-  const quick = [
-    { to: "/dashboard/deposit",      label: "Deposit",       icon: ArrowDownToLine },
-    { to: "/dashboard/withdraw",     label: "Withdraw",      icon: ArrowUpFromLine },
-    { to: "/dashboard/copy-experts", label: "Copy experts",  icon: Users },
-    { to: "/dashboard/plans",        label: "Trading plans", icon: LineChart },
-  ];
-
   return (
     <div className="space-y-8">
       {isSuspended && (
@@ -189,34 +182,36 @@ const Overview = () => {
         </Link>
       )}
 
-      <PortfolioChart history={history} bento>
-        {/* Quick actions */}
-        <div className="grid grid-cols-2 gap-3">
-          {quick.map((q, i) => (
-            <Link
-              key={q.to}
-              to={q.to}
-              className={`rounded-2xl flex items-center justify-center gap-2 py-3.5 text-[13px] font-semibold transition-all hover:-translate-y-0.5 ${
-                i === 0 ? "bg-foreground text-background" : "border border-border bg-card hover:border-foreground/40"
-              }`}
-            >
-              <q.icon className="w-4 h-4" /> {q.label}
+      <PortfolioChart
+        history={history}
+        bento
+        actions={
+          <div className="flex gap-2">
+            <Link to="/dashboard/deposit" className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white text-zinc-900 py-3 text-[13px] font-semibold hover:bg-white/90 transition-colors">
+              <ArrowDownToLine className="w-4 h-4" /> Deposit
             </Link>
-          ))}
-        </div>
-
-        {/* Level and Tesla tiles */}
+            <Link to="/dashboard/withdraw" className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white/20 text-white py-3 text-[13px] font-semibold hover:bg-white/30 transition-colors">
+              <ArrowUpFromLine className="w-4 h-4" /> Withdraw
+            </Link>
+          </div>
+        }
+      >
+        {/* Level and Tesla tiles: tap the tile, no extra buttons */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-3xl border border-border bg-card p-4">
+          <button
+            onClick={() => setLevelOpen((v) => !v)}
+            aria-expanded={levelOpen}
+            className="rounded-3xl border border-border bg-card p-4 text-left hover:border-foreground/30 transition-colors"
+          >
             <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Level</p>
-            <button onClick={() => setLevelOpen((v) => !v)} className="mt-1 flex items-center gap-1.5 font-display text-xl font-semibold tracking-tight text-left">
+            <p className="mt-1 flex items-center gap-1.5 font-display text-xl font-semibold tracking-tight">
               <Star className="w-4 h-4 text-primary shrink-0" />
               <span className="truncate">{profile?.account_level ?? (profileLoaded ? "Basic" : "…")}</span>
-            </button>
-            <button onClick={() => setUpgradeOpen(true)} className="mt-1 inline-flex items-center gap-0.5 text-[12px] font-semibold text-primary">
-              Upgrade <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+            </p>
+            <p className="mt-1 text-[12px] text-muted-foreground inline-flex items-center gap-0.5">
+              {levelOpen ? "Hide levels" : "See levels"} <ChevronRight className={`w-3.5 h-3.5 transition-transform ${levelOpen ? "rotate-90" : ""}`} />
+            </p>
+          </button>
           <MarketPanel tile />
         </div>
         {levelOpen && <LevelLadder level={profile?.account_level} onRequest={() => setUpgradeOpen(true)} />}

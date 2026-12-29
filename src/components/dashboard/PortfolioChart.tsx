@@ -60,7 +60,7 @@ export function useBalanceHistory() {
   return rows;
 }
 
-const PortfolioChart = ({ history, bento = false, children }: { history: HistoryRow[] | null; bento?: boolean; children?: React.ReactNode }) => {
+const PortfolioChart = ({ history, bento = false, actions, children }: { history: HistoryRow[] | null; bento?: boolean; actions?: React.ReactNode; children?: React.ReactNode }) => {
   const { format, ready } = useCurrency();
   const { profile } = useProfile();
   const [range, setRange] = useState<(typeof RANGES)[number]["key"]>("1M");
@@ -168,23 +168,25 @@ const PortfolioChart = ({ history, bento = false, children }: { history: History
               <span className="font-normal opacity-80">· {range === "All" ? "all time" : `past ${range}`}</span>
             </span>
           )}
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-3xl border border-border bg-card p-4">
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Profit</p>
-            <p className="font-display text-2xl font-semibold tracking-tight text-emerald-600 mt-1">{ready ? format(Number(profile?.profit ?? 0)) : "—"}</p>
+          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
+            <span className="text-primary-foreground/70">Profit <b className="text-primary-foreground font-semibold">{ready ? format(Number(profile?.profit ?? 0)) : "—"}</b></span>
+            <span className="text-primary-foreground/70">Deposit <b className="text-primary-foreground font-semibold">{ready ? format(Number(profile?.deposit ?? 0)) : "—"}</b></span>
           </div>
-          <div className="rounded-3xl border border-border bg-card p-4">
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Deposit</p>
-            <p className="font-display text-2xl font-semibold tracking-tight mt-1">{ready ? format(Number(profile?.deposit ?? 0)) : "—"}</p>
-          </div>
+          {actions && <div className="mt-4">{actions}</div>}
         </div>
         {children}
         {!empty && (
           <div className="rounded-3xl border border-border bg-card p-4">
             <div className="flex items-center justify-between gap-3">
               <p className="font-medium text-[14px]">Portfolio</p>
-              {ranges}
+              <select
+                value={range}
+                onChange={(e) => setRange(e.target.value as typeof range)}
+                aria-label="Chart range"
+                className="rounded-full bg-muted px-3 py-1 text-[12px] font-medium text-foreground border-0 outline-none cursor-pointer"
+              >
+                {RANGES.map((r) => <option key={r.key} value={r.key}>{r.key === "All" ? "All time" : `Past ${r.key}`}</option>)}
+              </select>
             </div>
             {chart}
             {sparseNote}
