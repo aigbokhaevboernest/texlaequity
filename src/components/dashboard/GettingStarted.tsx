@@ -88,9 +88,6 @@ export default function GettingStarted() {
           </div>
           <ChevronRight className={`w-5 h-5 text-primary shrink-0 transition-transform ${expanded ? "rotate-90" : ""}`} />
         </button>
-        <button onClick={dismiss} aria-label="Hide checklist" className="p-1 text-white/40 hover:text-white shrink-0">
-          <X className="w-4 h-4" />
-        </button>
       </div>
 
       {expanded && (
