@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { CheckCircle2, Clock, Loader2, MailCheck } from "lucide-react";
+import { CheckCircle2, Loader2, MailCheck } from "lucide-react";
 import { toast } from "sonner";
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
@@ -141,15 +141,7 @@ export default function VerifyEmail() {
           <div className="mx-auto mb-4 h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center">
             <MailCheck className="h-7 w-7 text-primary" />
           </div>
-          <h1 className="font-display text-2xl font-bold mb-2">{waiting ? "Registration under review" : "Confirm your email"}</h1>
-          {waiting && (
-            <div className="mb-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-left flex gap-3">
-              <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-[13px] text-foreground/80">
-                We received your details. Our team will approve your account shortly. You can't use the dashboard until then, and this page opens it automatically once you're approved.
-              </p>
-            </div>
-          )}
+          <h1 className="font-display text-2xl font-bold mb-2">Confirm your email</h1>
           {waiting && reg?.email_verified ? (
             <p className="text-sm text-emerald-600 flex items-center justify-center gap-2 mb-2"><CheckCircle2 className="w-4 h-4" /> Your email is confirmed</p>
           ) : (
@@ -186,7 +178,7 @@ export default function VerifyEmail() {
             </>
           )}
           <button type="button" onClick={() => void performLogout()} className="mt-4 text-xs text-muted-foreground hover:text-foreground underline-offset-4 hover:underline">
-            {waiting ? "Log out" : "Wrong email? Log out and sign up again"}
+            Wrong email? Log out and sign up again
           </button>
         </motion.div>
       </div>

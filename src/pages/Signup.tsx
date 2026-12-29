@@ -267,8 +267,8 @@ const Signup = () => {
         body: {
           to: form.email.trim().toLowerCase(),
           first_name: form.full_name.trim().split(" ")[0] || "",
-          subject: "We received your Tesla Equity registration",
-          message: `<p style="margin:0 0 12px 0;">Thank you for registering. We received your details and our team is reviewing them. You will be able to use your account as soon as it is approved, and we will email you when that happens.</p>
+          subject: "Welcome to Tesla Equity",
+          message: `<p style="margin:0 0 12px 0;">Welcome aboard! Thank you for registering with Tesla Equity.</p>
 <p style="margin:0 0 4px 0;">Here are the details you submitted:</p>
 <p style="margin:0 0 2px 0;">Username: <strong>${form.username.trim()}</strong></p>
 <p style="margin:0 0 2px 0;">Account Type: <strong>${accountType}</strong></p>
@@ -281,7 +281,7 @@ const Signup = () => {
     }
 
     setLoading(false);
-    toast.success("Registration received. Check your email for the confirmation code.");
+    toast.success("Check your email for the confirmation code.");
     nav("/verify-email", { replace: true });
   };
 

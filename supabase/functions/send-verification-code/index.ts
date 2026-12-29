@@ -97,7 +97,7 @@ Deno.serve(async (req) => {
 <img src="${url}/storage/v1/object/public/app-assets/tesla-wordmark.png" width="200" alt="Tesla Equity" style="display:block;width:200px;max-width:100%;height:auto;border:0;"></td></tr>
 <tr><td bgcolor="#ffffff" style="background-color:#ffffff;padding:28px 24px;font-family:Arial,Helvetica,sans-serif;">
 <p style="margin:0 0 14px 0;font-size:16px;line-height:1.5;color:#111827;">Hello ${first.replace(/[<>&"]/g, "")},</p>
-<p style="margin:0;font-size:15px;line-height:1.6;color:#374151;">Use this code to confirm your email address for your Tesla Equity registration. Your account is activated once our team approves it:</p>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#374151;">Use this code to confirm your email address for your Tesla Equity account:</p>
 <p style="font-size:34px;letter-spacing:8px;font-weight:bold;color:#111827;text-align:center;margin:24px 0;">${code}</p>
 <p style="margin:0;font-size:14px;line-height:1.6;color:#6B7280;">The code expires in 15 minutes. If you did not create an account, you can ignore this email. Never share this code with anyone.</p></td></tr>
 <tr><td align="center" bgcolor="#0A1428" style="background-color:#0A1428;padding:20px 16px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#9CA3AF;">
