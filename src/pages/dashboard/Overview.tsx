@@ -48,7 +48,7 @@ const Overview = () => {
   const { user } = useAuth();
   const { format } = useCurrency();
   const navigate = useNavigate();
-  const { profile, loading: profileLoading } = useProfile();
+  const { profile, loading: profileLoading, readOnly } = useProfile();
 
   // Upgrade modal state
   const [upgradeOpen, setUpgradeOpen] = useState(false);
@@ -107,7 +107,7 @@ const Overview = () => {
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   const handleUpgradeConfirm = async () => {
-    if (!selectedPlan || !user) return;
+    if (readOnly || !selectedPlan || !user) return;
     setUpgrading(true);
 
     const firstName = profile?.full_name?.trim()?.split(" ")[0] || "";
@@ -161,7 +161,7 @@ const Overview = () => {
         <h1 className="font-display text-2xl md:text-3xl font-semibold tracking-[-0.02em]">{firstName ?? "Welcome"}</h1>
       </div>
 
-      <GettingStarted />
+      {!readOnly && <GettingStarted />}
 
       {expert && (
         <Link
@@ -186,6 +186,16 @@ const Overview = () => {
         history={history}
         bento
         actions={
+          readOnly ? (
+            <div className="flex gap-2" aria-disabled="true">
+              <span className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white/60 text-zinc-900/60 py-3 text-[13px] font-semibold cursor-not-allowed select-none">
+                <ArrowDownToLine className="w-4 h-4" /> Deposit
+              </span>
+              <span className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white/10 text-white/50 py-3 text-[13px] font-semibold cursor-not-allowed select-none">
+                <ArrowUpFromLine className="w-4 h-4" /> Withdraw
+              </span>
+            </div>
+          ) : (
           <div className="flex gap-2">
             <Link to="/dashboard/deposit" className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white text-zinc-900 py-3 text-[13px] font-semibold hover:bg-white/90 transition-colors">
               <ArrowDownToLine className="w-4 h-4" /> Deposit
@@ -194,6 +204,7 @@ const Overview = () => {
               <ArrowUpFromLine className="w-4 h-4" /> Withdraw
             </Link>
           </div>
+          )
         }
       >
         {/* Level and Tesla tiles: tap the tile, no extra buttons */}
@@ -214,19 +225,19 @@ const Overview = () => {
           </button>
           <MarketPanel tile />
         </div>
-        {levelOpen && <LevelLadder level={profile?.account_level} onRequest={() => setUpgradeOpen(true)} />}
+        {levelOpen && <LevelLadder level={profile?.account_level} onRequest={() => { if (!readOnly) setUpgradeOpen(true); }} />}
       </PortfolioChart>
 
       <section>
         <div className="flex items-end justify-between mb-4">
           <h2 className="font-display text-xl font-medium">Recent activity</h2>
-          <Link to="/dashboard/transactions" className="text-[13px] text-primary hover:underline">View all</Link>
+          {!readOnly && <Link to="/dashboard/transactions" className="text-[13px] text-primary hover:underline">View all</Link>}
         </div>
         <div className="rounded-2xl border border-border bg-card overflow-hidden">
           {txs.length === 0 ? (
             <div className="p-6 text-center text-muted-foreground text-sm">
-              No transactions yet.{" "}
-              <Link to="/dashboard/deposit" className="text-primary hover:underline">Make a deposit</Link>.
+              No transactions yet.
+              {!readOnly && <>{" "}<Link to="/dashboard/deposit" className="text-primary hover:underline">Make a deposit</Link>.</>}
             </div>
           ) : (
             txs.map((t) => (
@@ -256,7 +267,7 @@ const Overview = () => {
 
       <EarningsHistory history={history} />
 
-      {(kyc === "needed" || kyc === "review") && (
+      {!readOnly && (kyc === "needed" || kyc === "review") && (
         <div className="rounded-2xl border border-border bg-foreground text-background p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="label-mono text-background/50 mb-1">

@@ -31,9 +31,10 @@ const items = [
   { to: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
-const NavItems = ({ onClick }: { onClick?: () => void }) => (
+const NavItems = ({ onClick, readOnly }: { onClick?: () => void; readOnly?: boolean }) => (
   <nav className="flex flex-col gap-1 p-2">
-    {items.map((it) => (
+    {/* Waiting for approval: only the dashboard itself is available */}
+    {(readOnly ? items.slice(0, 1) : items).map((it) => (
       <NavLink
         key={it.to}
         to={it.to}
@@ -67,7 +68,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     if (!user) nav("/login", { replace: true });
   }, [user, authLoading, nav]);
 
-  const { profile, loading: profileLoading } = useProfile();
+  const { profile, loading: profileLoading, readOnly } = useProfile();
 
   useEffect(() => { setOpen(false); }, [location.pathname]);
 
@@ -90,6 +91,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   // No profile yet means the registration is still waiting for admin approval.
   if (!profile || profile.email_verified === false) return <Navigate to="/verify-email" replace />;
 
+  // Registered and confirmed but not approved yet: the dashboard page only, read only.
+  if (readOnly && location.pathname !== "/dashboard") return <Navigate to="/dashboard" replace />;
+
   const isSuspended = profile?.status === "suspended";
   const path = location.pathname;
   const allowedWhileSuspended =
@@ -108,7 +112,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-mesh">
-      <CybercabLoginToast />
+      {!readOnly && <CybercabLoginToast />}
 
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border/60">
         <div className="max-w-[1400px] mx-auto px-4 lg:px-8 h-16 flex items-center justify-between">
@@ -150,7 +154,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                   </div>
                 </div>
                 <div className="flex-1 overflow-y-auto">
-                  <NavItems onClick={() => setOpen(false)} />
+                  <NavItems onClick={() => setOpen(false)} readOnly={readOnly} />
                 </div>
                 <div className="border-t border-border p-2">
                   <button
@@ -169,7 +173,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-6 lg:py-10 lg:grid lg:grid-cols-[220px_1fr] lg:gap-8">
         <aside className="hidden lg:block sticky top-24 self-start">
           <div className="rounded-2xl border border-border bg-card/60 backdrop-blur p-1">
-            <NavItems />
+            <NavItems readOnly={readOnly} />
           </div>
           <button
             onClick={handleSignOut}

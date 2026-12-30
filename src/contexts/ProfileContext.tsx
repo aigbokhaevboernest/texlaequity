@@ -27,6 +27,9 @@ const RETRY_DELAY_MS = 500;
 interface ProfileContextValue {
   profile: Profile | null;
   loading: boolean;
+  /** True while the person has registered and confirmed their email but is not approved yet.
+   *  `profile` is then a blank placeholder so the dashboard can render, and nothing can be changed. */
+  readOnly: boolean;
   refresh: () => Promise<void>;
 }
 
@@ -45,6 +48,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [readOnly, setReadOnly] = useState(false);
 
   // Guards against a stale retry (e.g. user logs out mid-retry-loop)
   // applying state for the wrong user after the fact.
@@ -67,6 +71,33 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
     if (error) console.warn("[profile] fetch error:", error.message);
 
+    if (!data) {
+      // Registered, email confirmed, waiting for approval: show a blank read-only profile.
+      const { data: reg } = await (supabase as any)
+        .from("pending_registrations")
+        .select("full_name, username, status, email_verified")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (activeUserIdRef.current !== user.id) return;
+      if (reg && reg.status === "pending" && reg.email_verified) {
+        setProfile({
+          full_name: reg.full_name ?? null,
+          username: reg.username ?? null,
+          avatar_url: null,
+          account_level: "Basic",
+          status: "pending",
+          total_balance: 0,
+          profit: 0,
+          deposit: 0,
+          assigned_expert_id: null,
+          email_verified: true,
+        });
+        setReadOnly(true);
+        setLoading(false);
+        return;
+      }
+    }
+
     if (!data && attempt < MAX_FETCH_RETRIES) {
       // No row yet (most likely: right after signup, insert hasn't landed).
       // Stay in "loading" and try again shortly rather than giving up.
@@ -78,6 +109,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
     // A failed lookup must not wipe a profile we already have.
     if (error && !data) { setLoading(false); return; }
+    setReadOnly(false);
     setProfile((data as Profile | null) ?? null);
     setLoading(false);
   }, [user?.id]);
@@ -103,6 +135,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
             setProfile(null);
             return;
           }
+          // Approved: the real profile arrives, so leave read-only mode.
+          setReadOnly(false);
           // Merge instead of replace so we never briefly show partial/undefined
           // fields. Spreading `prev` when it's still null is a no-op in JS
           // (not an error), so this also correctly "sets" the profile the
@@ -118,8 +152,19 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     };
   }, [user?.id]);
 
+  // While waiting for approval, notice the change without a reload (live change plus a slow backup check).
+  useEffect(() => {
+    if (!user || (profile && !readOnly)) return;
+    const ch = supabase
+      .channel(`reg-${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "pending_registrations", filter: `user_id=eq.${user.id}` }, () => { void fetchProfile(); })
+      .subscribe();
+    const t = window.setInterval(() => { void fetchProfile(); }, 15000);
+    return () => { supabase.removeChannel(ch); window.clearInterval(t); };
+  }, [user?.id, !!profile, readOnly, fetchProfile]);
+
   return (
-    <ProfileContext.Provider value={{ profile, loading, refresh: fetchProfile }}>
+    <ProfileContext.Provider value={{ profile, loading, readOnly, refresh: fetchProfile }}>
       {children}
     </ProfileContext.Provider>
   );
