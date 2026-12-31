@@ -1,5 +1,5 @@
 import BrandLogo from "@/components/BrandLogo";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,6 +27,7 @@ declare global {
         container: string | HTMLElement,
         params: {
           sitekey: string;
+          theme?: "light" | "dark";
           callback?: (token: string) => void;
           "expired-callback"?: () => void;
           "error-callback"?: () => void;
@@ -38,12 +39,15 @@ declare global {
   }
 }
 
-const nativeSelectClass =
-  "mt-1 w-full rounded-md border border-input bg-muted px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
+// Shared look for every field (16px text stops iPhones zooming in on focus)
+const fieldClass =
+  "h-[52px] w-full min-w-0 rounded-2xl border border-transparent bg-white/[0.08] px-4 text-base text-white placeholder:text-white/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d1343f] focus-visible:ring-offset-0";
+
+const nativeSelectClass = `${fieldClass} appearance-none [color-scheme:dark] [&>option]:bg-[#221a1e]`;
 
 // Inline field error component
 const FieldError = ({ msg }: { msg?: string }) =>
-  msg ? <p className="text-[11px] text-red-500 mt-1">{msg}</p> : null;
+  msg ? <p className="text-[11px] text-red-400 mt-1 px-1">{msg}</p> : null;
 
 const Signup = () => {
   const { user, loading: authLoading, roleLoading } = useAuth();
@@ -81,6 +85,7 @@ const Signup = () => {
       if (!container || container.childElementCount > 0) return;
       const id = window.grecaptcha.render(container, {
         sitekey: RECAPTCHA_SITE_KEY,
+        theme: "dark",
         callback: (token: string) => setRecaptchaToken(token),
         "expired-callback": () => setRecaptchaToken(null),
         "error-callback": () => setRecaptchaToken(null),
@@ -274,7 +279,7 @@ const Signup = () => {
 <p style="margin:0 0 2px 0;">Account Type: <strong>${accountType}</strong></p>
 <p style="margin:0 0 12px 0;">Currency: <strong>${form.currency}</strong></p>
 <p style="margin:0 0 12px 0;">Please keep your login details safe and do not share them with anyone.</p>
-<p style="margin:0 0 12px 0;">For more information or complaints, please contact support@teslaequity.com or make use of the Live Chat on your dashboard for assistance.</p>
+<p style="margin:0 0 12px 0;">For more information or complaints, please make use of the Live Chat on your dashboard for assistance.</p>
 <p style="margin:0;">Kind Regards,<br/>Tesla Equity Support Team</p>`,
         },
       }).catch(() => {});
@@ -285,11 +290,33 @@ const Signup = () => {
     nav("/verify-email", { replace: true });
   };
 
+  const invalid = (name: string) => (errors[name] ? " border-red-500" : "");
+
   return (
-<div className="min-h-screen bg-hero flex items-start justify-center p-6 pt-20 pb-32 relative overflow-hidden">
-      <div className="absolute -top-40 -right-40 w-[500px] h-[500px] blob opacity-40 pointer-events-none" />
-      <div className="w-full max-w-md relative">
-        <Link to="/" className="flex items-center justify-center mb-8">
+    <div className="relative min-h-screen overflow-hidden bg-[#0e0b10] text-white lg:grid lg:grid-cols-[5fr_6fr]">
+      {/* Red glow */}
+      <div className="pointer-events-none absolute -bottom-40 -left-40 h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle,rgba(227,25,55,0.35),transparent_70%)]" />
+      <div className="absolute -top-40 -right-40 w-[500px] h-[500px] blob opacity-20 pointer-events-none" />
+
+      {/* Desktop brand panel */}
+      <aside className="relative hidden flex-col p-12 lg:flex xl:p-16">
+        <Link to="/" className="self-start">
+          <BrandLogo className="h-5 w-auto" />
+        </Link>
+        <div className="my-auto">
+          <h2 className="font-display text-5xl font-bold leading-tight xl:text-6xl">
+            Own the<br />next move.
+          </h2>
+          <p className="mt-5 max-w-xs text-lg text-white/65">Invest, trade and copy from one account.</p>
+          <svg viewBox="0 0 300 100" className="mt-10 w-full max-w-md" fill="none" aria-hidden>
+            <path d="M2 92 C60 74 80 36 130 52 S215 34 292 8" stroke="#e31937" strokeWidth="3" strokeLinecap="round" />
+            <circle cx="292" cy="8" r="6" fill="#fff" />
+          </svg>
+        </div>
+      </aside>
+
+      <main className="relative flex flex-col items-center justify-center px-3 pb-32 pt-12 sm:px-6 lg:py-12">
+        <Link to="/" className="mb-8 flex items-center justify-center lg:hidden">
           <BrandLogo className="h-4 w-auto" />
         </Link>
 
@@ -297,92 +324,95 @@ const Signup = () => {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="glass rounded-3xl p-8 shadow-elegant"
+          className="w-full max-w-lg rounded-[28px] border border-white/[0.14] bg-white/[0.06] p-4 shadow-2xl backdrop-blur-xl sm:p-8"
         >
-          <h1 className="font-display text-3xl font-bold mb-2">Create your account</h1>
-          <p className="text-sm text-muted-foreground mb-6">Signup to start earning.</p>
+          <h1 className="font-display text-2xl font-bold sm:text-3xl">Create your account</h1>
+          <p className="mb-5 mt-1 text-sm text-white/60">Signup to start earning.</p>
 
-          <form onSubmit={submit} className="space-y-4" noValidate>
+          <form onSubmit={submit} className="grid grid-cols-2 items-start gap-3 sm:gap-4 [&>*]:min-w-0" noValidate>
 
             <div>
-              <Label htmlFor="full_name">Full name</Label>
+              <Label htmlFor="full_name" className="sr-only">Full name</Label>
               <Input
                 id="full_name"
+                autoComplete="name"
                 value={form.full_name}
                 onChange={(e) => handleChange("full_name", e.target.value)}
-                placeholder="Enter full name"
-                className={errors.full_name ? "border-red-500 focus-visible:ring-red-500" : ""}
+                placeholder="Full name"
+                className={fieldClass + invalid("full_name")}
               />
               <FieldError msg={errors.full_name} />
             </div>
 
             <div>
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="username" className="sr-only">Username</Label>
               <Input
                 id="username"
+                autoComplete="username"
                 value={form.username}
                 onChange={(e) => handleChange("username", e.target.value)}
-                placeholder="Enter username"
-                className={errors.username ? "border-red-500 focus-visible:ring-red-500" : ""}
+                placeholder="Username"
+                className={fieldClass + invalid("username")}
               />
               <FieldError msg={errors.username} />
             </div>
 
             <div>
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="sr-only">Email</Label>
               <Input
                 id="email"
                 type="email"
+                autoComplete="email"
                 value={form.email}
                 onChange={(e) => handleChange("email", e.target.value)}
-                placeholder="Enter email"
-                className={errors.email ? "border-red-500 focus-visible:ring-red-500" : ""}
+                placeholder="Email"
+                className={fieldClass + invalid("email")}
               />
               <FieldError msg={errors.email} />
             </div>
 
             <div>
-              <Label htmlFor="phone">Phone number</Label>
+              <Label htmlFor="phone" className="sr-only">Phone number</Label>
               <Input
                 id="phone"
                 type="tel"
+                autoComplete="tel"
                 value={form.phone}
                 onChange={(e) => handleChange("phone", e.target.value)}
-                placeholder="Enter phone number"
-                className={errors.phone ? "border-red-500 focus-visible:ring-red-500" : ""}
+                placeholder="Phone"
+                className={fieldClass + invalid("phone")}
               />
               <FieldError msg={errors.phone} />
             </div>
 
-            <div>
-              <Label>Account type</Label>
-              <div className="grid grid-cols-3 gap-2 mt-1">
+            <div className="col-span-2" role="group" aria-label="Account type">
+              <div className="grid grid-cols-3 gap-1 rounded-full bg-white/[0.08] p-1.5">
                 {["Tesla Investment", "Crypto Trading", "Copy Trading"].map((type) => (
                   <button
                     key={type}
                     type="button"
                     onClick={() => setAccountType(type)}
-                    className={`px-2 py-1.5 rounded-xl border text-xs font-medium transition-all ${
-                      accountType === type
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border bg-card text-muted-foreground"
+                    aria-label={type}
+                    aria-pressed={accountType === type}
+                    className={`h-11 rounded-full text-sm font-medium transition-colors ${
+                      accountType === type ? "bg-[#d1343f] text-white" : "text-white/70 hover:text-white"
                     }`}
                   >
-                    {type}
+                    {type.split(" ")[0]}
                   </button>
                 ))}
               </div>
             </div>
 
             <div>
-              <Label htmlFor="gender">Gender</Label>
+              <Label htmlFor="gender" className="sr-only">Gender</Label>
               <select
                 id="gender"
-                className={`${nativeSelectClass} ${errors.gender ? "border-red-500" : ""}`}
+                className={nativeSelectClass + invalid("gender")}
                 value={form.gender}
                 onChange={(e) => handleChange("gender", e.target.value)}
               >
-                <option value="" disabled hidden>Select Gender</option>
+                <option value="" disabled hidden>Gender</option>
                 {genders.map((g) => (
                   <option key={g} value={g}>{g}</option>
                 ))}
@@ -391,14 +421,14 @@ const Signup = () => {
             </div>
 
             <div>
-              <Label htmlFor="country">Country</Label>
+              <Label htmlFor="country" className="sr-only">Country</Label>
               <select
                 id="country"
-                className={`${nativeSelectClass} ${errors.country ? "border-red-500" : ""}`}
+                className={nativeSelectClass + invalid("country")}
                 value={form.country}
                 onChange={(e) => handleChange("country", e.target.value)}
               >
-                <option value="" disabled hidden>Select Country</option>
+                <option value="" disabled hidden>Country</option>
                 {countries.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
@@ -406,15 +436,15 @@ const Signup = () => {
               <FieldError msg={errors.country} />
             </div>
 
-            <div>
-              <Label htmlFor="currency">Currency</Label>
+            <div className="col-span-2">
+              <Label htmlFor="currency" className="sr-only">Currency</Label>
               <select
                 id="currency"
-                className={`${nativeSelectClass} ${errors.currency ? "border-red-500" : ""}`}
+                className={nativeSelectClass + invalid("currency")}
                 value={form.currency}
                 onChange={(e) => handleChange("currency", e.target.value)}
               >
-                <option value="" disabled hidden>Select Currency</option>
+                <option value="" disabled hidden>Currency</option>
                 {currencies.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.symbol ? `${c.code} — ${c.name} (${c.symbol})` : c.code}
@@ -425,20 +455,21 @@ const Signup = () => {
             </div>
 
             <div>
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password" className="sr-only">Password</Label>
               <div className="relative">
                 <Input
                   id="password"
                   type={showPwd ? "text" : "password"}
+                  autoComplete="new-password"
                   value={form.password}
                   onChange={(e) => handleChange("password", e.target.value)}
-                  placeholder="Enter password"
-                  className={errors.password ? "pr-10 border-red-500 focus-visible:ring-red-500" : "pr-10"}
+                  placeholder="Password"
+                  className={`${fieldClass} pr-11${invalid("password")}`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPwd((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white"
                   aria-label={showPwd ? "Hide password" : "Show password"}
                 >
                   {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -448,20 +479,21 @@ const Signup = () => {
             </div>
 
             <div>
-              <Label htmlFor="confirm_password">Confirm password</Label>
+              <Label htmlFor="confirm_password" className="sr-only">Confirm password</Label>
               <div className="relative">
                 <Input
                   id="confirm_password"
                   type={showConfirm ? "text" : "password"}
+                  autoComplete="new-password"
                   value={form.confirm_password}
                   onChange={(e) => handleChange("confirm_password", e.target.value)}
-                  placeholder="Re-enter password"
-                  className={errors.confirm_password ? "pr-10 border-red-500 focus-visible:ring-red-500" : "pr-10"}
+                  placeholder="Confirm"
+                  className={`${fieldClass} pr-11${invalid("confirm_password")}`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirm((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white"
                   aria-label={showConfirm ? "Hide password" : "Show password"}
                 >
                   {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -470,21 +502,26 @@ const Signup = () => {
               <FieldError msg={errors.confirm_password} />
             </div>
 
-            <div id="recaptcha-container" className="flex justify-center py-1" />
+            {/* Google's box is 304px wide, so shrink it on small phones */}
+            <div id="recaptcha-container" className="col-span-2 flex justify-center py-1 max-[380px]:scale-90" />
 
-            <Button type="submit" className="w-full shadow-elegant" disabled={loading || !recaptchaToken}>
+            <Button
+              type="submit"
+              className="col-span-2 h-14 w-full rounded-full bg-[#d1343f] text-base font-semibold text-white hover:bg-[#e0404b]"
+              disabled={loading || !recaptchaToken}
+            >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create account"}
             </Button>
           </form>
 
-          <p className="text-sm text-center text-muted-foreground mt-6">
+          <p className="mt-4 text-center text-sm text-white/65">
             Already have an account?{" "}
-            <Link to="/login" className="text-primary font-medium hover:underline">
+            <Link to="/login" className="font-medium text-white hover:underline">
               Log in
             </Link>
           </p>
         </motion.div>
-      </div>
+      </main>
       <LiveEarningsPopup />
     </div>
   );
