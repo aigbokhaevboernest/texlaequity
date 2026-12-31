@@ -1,5 +1,5 @@
 import BrandLogo from "@/components/BrandLogo";
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -116,6 +116,20 @@ const Signup = () => {
 
   // Per-field inline errors
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Scale Google's fixed-size box to the width of the fields, capped so it never gets oversized
+  const captchaRef = useRef<HTMLDivElement>(null);
+  const [captchaScale, setCaptchaScale] = useState(1);
+
+  useEffect(() => {
+    const el = captchaRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) =>
+      setCaptchaScale(Math.min(entry.contentRect.width / 302, 1.15))
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -358,7 +372,7 @@ const Signup = () => {
         </div>
       </aside>
 
-      <main className="relative flex flex-col items-center justify-center px-3 pb-32 pt-12 sm:px-6 lg:py-12">
+      <main className="relative flex flex-col items-center justify-center px-6 pb-44 pt-12 sm:px-8 lg:py-20">
         <Link to="/" className="mb-8 flex items-center justify-center lg:hidden">
           <BrandLogo className="h-4 w-auto" />
         </Link>
@@ -367,7 +381,7 @@ const Signup = () => {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-lg rounded-[28px] border border-white/[0.14] bg-white/[0.06] p-4 shadow-2xl backdrop-blur-xl sm:p-8"
+          className="w-full max-w-lg rounded-[28px] border border-white/[0.14] bg-white/[0.06] p-5 shadow-2xl backdrop-blur-xl sm:p-8"
         >
           <h1 className="font-display text-2xl font-bold sm:text-3xl">Create your account</h1>
           <p className="mb-5 mt-1 text-sm text-white/60">Signup to start earning.</p>
@@ -561,8 +575,23 @@ const Signup = () => {
               <FieldError msg={errors.confirm_password} />
             </div>
 
-            {/* Google's box is 304px wide, so shrink it on small phones */}
-            <div id="recaptcha-container" className="flex justify-center py-1 max-[380px]:scale-90 sm:col-span-2" />
+            {/* The 1px offset and clipping hide Google's square border behind rounded corners */}
+            <div ref={captchaRef} className="flex justify-center overflow-hidden rounded-2xl bg-white/[0.08] sm:col-span-2">
+              <div
+                className="overflow-hidden rounded-2xl"
+                style={{ width: 302 * captchaScale, height: 76 * captchaScale }}
+              >
+                <div
+                  id="recaptcha-container"
+                  style={{
+                    width: 304,
+                    height: 78,
+                    transformOrigin: "top left",
+                    transform: `scale(${captchaScale}) translate(-1px, -1px)`,
+                  }}
+                />
+              </div>
+            </div>
 
             <Button
               type="submit"
