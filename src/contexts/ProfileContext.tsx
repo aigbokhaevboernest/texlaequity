@@ -61,11 +61,20 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const { data, error } = await supabase
-      .from("profiles")
-      .select(PROFILE_COLUMNS)
-      .eq("user_id", user.id)
-      .maybeSingle();
+    let data: any = null;
+    let error: { message: string } | null = null;
+    try {
+      const res = await supabase
+        .from("profiles")
+        .select(PROFILE_COLUMNS)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      data = res.data;
+      error = res.error;
+    } catch (e) {
+      // Network failure: treat like a failed lookup, never a stuck spinner.
+      error = { message: String(e) };
+    }
 
     if (activeUserIdRef.current !== user.id) return; // user changed while this was in flight
 
@@ -73,11 +82,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
     if (!data) {
       // Registered, email confirmed, waiting for approval: show a blank read-only profile.
-      const { data: reg } = await (supabase as any)
-        .from("pending_registrations")
-        .select("full_name, username, status, email_verified")
-        .eq("user_id", user.id)
-        .maybeSingle();
+      let reg: any = null;
+      try {
+        const r = await (supabase as any)
+          .from("pending_registrations")
+          .select("full_name, username, status, email_verified")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        reg = r.data;
+      } catch { /* retry below */ }
       if (activeUserIdRef.current !== user.id) return;
       if (reg && reg.status === "pending" && reg.email_verified) {
         setProfile({

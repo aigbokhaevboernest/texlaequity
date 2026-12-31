@@ -5,7 +5,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useProfile } from "@/contexts/ProfileContext";
-import CybercabLoginToast from "@/components/CybercabLoginToast";
 import { performLogout } from "@/hooks/useAutoLogout";
 import NotificationBell from "@/components/dashboard/NotificationBell";
 import ThemeToggle from "@/components/dashboard/ThemeToggle";
@@ -21,7 +20,7 @@ const items = [
   { to: "/dashboard/deposit", label: "Deposit", icon: ArrowDownToLine },
   { to: "/dashboard/withdraw", label: "Withdraw", icon: ArrowUpFromLine },
   { to: "/dashboard/connect-wallet", label: "Connect Wallet", icon: Wallet },
-  { to: "/dashboard/cars", label: "Cars", icon: CarIcon },
+  { to: "/dashboard/cars", label: "Products", icon: CarIcon },
   { to: "/dashboard/transactions", label: "Transaction History", icon: History },
   { to: "/dashboard/kyc", label: "AML / KYC", icon: ShieldCheck },
   { to: "/dashboard/plans", label: "Trading Plans", icon: LineChart },
@@ -33,20 +32,21 @@ const items = [
 
 const NavItems = ({ onClick, readOnly }: { onClick?: () => void; readOnly?: boolean }) => (
   <nav className="flex flex-col gap-1 p-2">
-    {/* Waiting for approval: only the dashboard itself is available */}
-    {(readOnly ? items.slice(0, 1) : items).map((it) => (
+    {/* Waiting for approval: full menu is shown, but every item just opens the dashboard */}
+    {items.map((it) => (
       <NavLink
         key={it.to}
-        to={it.to}
-        end={it.end}
+        to={readOnly ? "/dashboard" : it.to}
+        end={it.end || readOnly}
         onClick={onClick}
-        className={({ isActive }) =>
-          `flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors ${
-            isActive
+        className={({ isActive }) => {
+          const active = readOnly ? it.to === "/dashboard" && isActive : isActive;
+          return `flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors ${
+            active
               ? "bg-foreground text-background"
               : "text-foreground/70 hover:bg-muted hover:text-foreground"
-          }`
-        }
+          }`;
+        }}
       >
         <it.icon className="w-4 h-4" />
         {it.label}
@@ -112,8 +112,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-mesh">
-      {!readOnly && <CybercabLoginToast />}
-
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border/60">
         <div className="max-w-[1400px] mx-auto px-4 lg:px-8 h-16 flex items-center justify-between">
           {/* Logo stays inside the app: never links to the public site */}

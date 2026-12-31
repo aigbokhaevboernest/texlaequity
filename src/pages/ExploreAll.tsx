@@ -2,13 +2,16 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Zap } from "lucide-react";
 import { PRODUCTS } from "@/lib/teslaProducts";
+import { useAuth } from "@/hooks/useAuth";
 import { ProductImage } from "@/components/ProductImage";
 
 export default function ExploreAll() {
+  // Signed-in users go back to their products page; visitors to the homepage.
+  const { user } = useAuth();
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:py-12">
       <Link
-        to="/"
+        to={user ? "/dashboard/cars" : "/"}
         className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" /> Back

@@ -4,7 +4,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Loader2, ArrowRight, PackageCheck, Clock, CheckCircle2, XCircle, ChevronDown } from "lucide-react";
 import { vehicles, badgeStyles } from "@/lib/inventory";
 import { useCurrency } from "@/hooks/useCurrency";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
+import { PRODUCTS } from "@/lib/teslaProducts";
+import { ProductImage } from "@/components/ProductImage";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import CarOrderTimeline from "@/components/dashboard/CarOrderTimeline";
@@ -144,17 +146,19 @@ export default function Cars() {
     <div className="space-y-8">
       <div>
         <p className="label-mono text-muted-foreground mb-2">Tesla showroom</p>
-        <h1 className="font-display text-3xl font-light tracking-[-0.03em]">Cars</h1>
+        <h1 className="font-display text-3xl font-light tracking-[-0.03em]">Products</h1>
         <p className="text-muted-foreground text-[14px] mt-1">
-          Order a Tesla using your portfolio balance or crypto.
+          Order a Tesla or explore the rest of the range.
         </p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+      <section className="space-y-3">
+      <h2 className="font-display text-lg font-medium">Cars</h2>
+      <div className="-mx-4 lg:mx-0 px-4 lg:px-0 flex gap-3 md:gap-5 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {vehicles.map((v) => (
           <article
             key={v.model}
-            className="group rounded-2xl md:rounded-3xl bg-card border border-border/60 overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+            className="group shrink-0 snap-start w-[62%] sm:w-[40%] lg:w-[30%] xl:w-[23%] rounded-2xl md:rounded-3xl bg-card border border-border/60 overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
           >
             <div className="relative aspect-[4/3] bg-card overflow-hidden">
               <img
@@ -195,6 +199,28 @@ export default function Cars() {
           </article>
         ))}
       </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-display text-lg font-medium">More from Tesla</h2>
+        <div className="-mx-4 lg:mx-0 px-4 lg:px-0 flex gap-3 overflow-x-auto snap-x pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {PRODUCTS.filter((p) => p.id !== "charging").map((p) => (
+            <Link
+              key={p.id}
+              to={`/explore/${p.id}`}
+              className="group shrink-0 snap-start w-[42%] sm:w-[28%] lg:w-[18%] overflow-hidden rounded-2xl border border-border/60 bg-card transition-shadow hover:shadow-md"
+            >
+              <div className="relative h-[100px] md:h-[120px] overflow-hidden bg-slate-900">
+                <ProductImage src={p.image} alt={p.title} Icon={p.icon} className="transition-transform duration-500 group-hover:scale-105" />
+              </div>
+              <div className="p-3">
+                <p className="truncate text-sm font-semibold leading-tight">{p.title}</p>
+                <p className="truncate text-[11px] text-muted-foreground">{p.blurb}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <div className="rounded-2xl border border-border bg-card overflow-hidden">
         <div className="p-6 pb-0">

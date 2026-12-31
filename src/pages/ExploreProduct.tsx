@@ -19,7 +19,7 @@ export default function ExploreProduct() {
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-center">
         <p className="text-lg font-semibold">We couldn't find that product.</p>
         <Button asChild>
-          <Link to="/dashboard">Back to home</Link>
+          <Link to="/explore">Back to all products</Link>
         </Button>
       </div>
     );
@@ -31,7 +31,7 @@ export default function ExploreProduct() {
     <div className="min-h-screen bg-background pb-28">
       <div className="mx-auto max-w-2xl px-4 pt-6">
         <Link
-          to="/dashboard"
+          to="/explore"
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" /> Back
