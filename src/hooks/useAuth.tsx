@@ -55,11 +55,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
     setRoleLoading(true);
-    const { data, error } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", uid)
-      .returns<{ role: AppRole }[]>();
+    let data: { role: AppRole }[] | null = null;
+    let error: { message: string } | null = null;
+    try {
+      const res = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", uid)
+        .returns<{ role: AppRole }[]>();
+      data = res.data;
+      error = res.error;
+    } catch (e) {
+      error = { message: String(e) };
+    }
 
     if (error) {
       console.warn(`[auth:${label}] role fetch error`, error.message);
@@ -100,28 +108,37 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // 2. THEN check existing session
 supabase.auth.getSession().then(async ({ data: { session: s } }) => {
-  if (s?.user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("status")
-      .eq("user_id", s.user.id)
-      .maybeSingle();
+  try {
+    if (s?.user) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("status")
+        .eq("user_id", s.user.id)
+        .maybeSingle();
 
-    if (profile?.status === "blocked") {
-      await supabase.auth.signOut();
-      setSession(null);
-      setUser(null);
-      setLoading(false);
-      setRoleLoading(false);
-      window.location.href = "/login?blocked=true";
-      return;
+      if (profile?.status === "blocked") {
+        await supabase.auth.signOut();
+        setSession(null);
+        setUser(null);
+        setLoading(false);
+        setRoleLoading(false);
+        window.location.href = "/login?blocked=true";
+        return;
+      }
     }
+  } catch (e) {
+    // A network hiccup here must never leave the app on a spinner.
+    console.warn("[auth] status check failed", e);
   }
 
   setSession(s);
   setUser(s?.user ?? null);
   setLoading(false);
-  fetchRole(s?.user?.id, "INITIAL");
+  fetchRole(s?.user?.id, "INITIAL").catch(() => setRoleLoading(false));
+}).catch((e) => {
+  console.warn("[auth] getSession failed", e);
+  setLoading(false);
+  setRoleLoading(false);
 });
 
     return () => subscription.unsubscribe();
