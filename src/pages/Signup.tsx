@@ -1,5 +1,5 @@
 import BrandLogo from "@/components/BrandLogo";
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
-import { Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff, ChevronsUpDown } from "lucide-react";
 import { CURRENCIES, COUNTRIES } from "@/lib/locations";
 import { LiveEarningsPopup } from "@/components/LiveEarningsPopup";
 
@@ -16,6 +16,13 @@ import { LiveEarningsPopup } from "@/components/LiveEarningsPopup";
 const countries = COUNTRIES;
 const currencies = CURRENCIES;
 const genders = ["Male", "Female", "Non-binary", "Prefer not to say"];
+
+// value = what is saved and emailed, label = what the tab shows
+const ACCOUNT_TYPES = [
+  { value: "Tesla Investment", label: "Tesla" },
+  { value: "Crypto Trading", label: "Crypto" },
+  { value: "Copy Trading", label: "Copy Trading" },
+];
 
 const RECAPTCHA_SITE_KEY = "6Lfvsm0tAAAAABVVIirzrrbjdg40WLnjtJULU7SL";
 
@@ -39,15 +46,51 @@ declare global {
   }
 }
 
-// Shared look for every field (16px text stops iPhones zooming in on focus)
+// Shared look for every field.
+// iPhones zoom the page when a field's text is smaller than 16px, and the shared Input switches to
+// 14px from the md breakpoint (iPads), so 16px is pinned at every width. touch-manipulation also
+// turns off double-tap zoom on the fields.
 const fieldClass =
-  "h-[52px] w-full min-w-0 rounded-2xl border border-transparent bg-white/[0.08] px-4 text-base text-white placeholder:text-white/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d1343f] focus-visible:ring-offset-0";
+  "h-[52px] w-full min-w-0 touch-manipulation rounded-2xl border border-transparent bg-white/[0.08] px-4 text-[16px] md:text-[16px] text-white placeholder:text-white/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d1343f] focus-visible:ring-offset-0";
 
-const nativeSelectClass = `${fieldClass} appearance-none [color-scheme:dark] [&>option]:bg-[#221a1e]`;
+const nativeSelectClass = `${fieldClass} appearance-none pr-11 [color-scheme:dark] [&>option]:bg-[#221a1e]`;
 
 // Inline field error component
 const FieldError = ({ msg }: { msg?: string }) =>
   msg ? <p className="text-[11px] text-red-400 mt-1 px-1">{msg}</p> : null;
+
+// Native select with a "Select ..." placeholder and the up/down chevrons on the right
+const SelectField = ({
+  id,
+  value,
+  onChange,
+  placeholder,
+  invalid,
+  children,
+}: {
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  invalid?: boolean;
+  children: ReactNode;
+}) => (
+  <div className="relative">
+    <select
+      id={id}
+      className={`${nativeSelectClass}${invalid ? " border-red-500" : ""} ${value ? "text-white" : "text-white/65"}`}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="" disabled hidden>{placeholder}</option>
+      {children}
+    </select>
+    <ChevronsUpDown
+      className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/70"
+      aria-hidden
+    />
+  </div>
+);
 
 const Signup = () => {
   const { user, loading: authLoading, roleLoading } = useAuth();
@@ -329,7 +372,8 @@ const Signup = () => {
           <h1 className="font-display text-2xl font-bold sm:text-3xl">Create your account</h1>
           <p className="mb-5 mt-1 text-sm text-white/60">Signup to start earning.</p>
 
-          <form onSubmit={submit} className="grid grid-cols-2 items-start gap-3 sm:gap-4 [&>*]:min-w-0" noValidate>
+          {/* One field per line on phones, two per line from the sm breakpoint up */}
+          <form onSubmit={submit} className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 sm:gap-4 [&>*]:min-w-0" noValidate>
 
             <div>
               <Label htmlFor="full_name" className="sr-only">Full name</Label>
@@ -385,72 +429,87 @@ const Signup = () => {
               <FieldError msg={errors.phone} />
             </div>
 
-            <div className="col-span-2" role="group" aria-label="Account type">
-              <div className="grid grid-cols-3 gap-1 rounded-full bg-white/[0.08] p-1.5">
-                {["Tesla Investment", "Crypto Trading", "Copy Trading"].map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => setAccountType(type)}
-                    aria-label={type}
-                    aria-pressed={accountType === type}
-                    className={`h-11 rounded-full text-sm font-medium transition-colors ${
-                      accountType === type ? "bg-[#d1343f] text-white" : "text-white/70 hover:text-white"
-                    }`}
-                  >
-                    {type.split(" ")[0]}
-                  </button>
-                ))}
+            {/* Account type: the red pill slides to the tab you pick */}
+            <div className="sm:col-span-2" role="group" aria-label="Account type">
+              <div className="grid grid-cols-[1fr_1fr_1.5fr] gap-1 rounded-full bg-white/[0.08] p-1.5">
+                {ACCOUNT_TYPES.map(({ value, label }) => {
+                  const active = accountType === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setAccountType(value)}
+                      aria-label={value}
+                      aria-pressed={active}
+                      className="relative h-11 touch-manipulation rounded-full text-[13px] font-medium transition-transform duration-150 active:scale-[0.97] sm:text-sm"
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="account-type-pill"
+                          className="absolute inset-0 rounded-full bg-[#d1343f] shadow-[0_6px_16px_-6px_rgba(209,52,63,0.85)]"
+                          transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                        />
+                      )}
+                      <span
+                        className={`relative z-10 whitespace-nowrap transition-colors duration-200 ${
+                          active ? "text-white" : "text-white/70"
+                        }`}
+                      >
+                        {label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div>
               <Label htmlFor="gender" className="sr-only">Gender</Label>
-              <select
+              <SelectField
                 id="gender"
-                className={nativeSelectClass + invalid("gender")}
                 value={form.gender}
-                onChange={(e) => handleChange("gender", e.target.value)}
+                onChange={(v) => handleChange("gender", v)}
+                placeholder="Select Gender"
+                invalid={!!errors.gender}
               >
-                <option value="" disabled hidden>Gender</option>
                 {genders.map((g) => (
                   <option key={g} value={g}>{g}</option>
                 ))}
-              </select>
+              </SelectField>
               <FieldError msg={errors.gender} />
             </div>
 
             <div>
               <Label htmlFor="country" className="sr-only">Country</Label>
-              <select
+              <SelectField
                 id="country"
-                className={nativeSelectClass + invalid("country")}
                 value={form.country}
-                onChange={(e) => handleChange("country", e.target.value)}
+                onChange={(v) => handleChange("country", v)}
+                placeholder="Select Country"
+                invalid={!!errors.country}
               >
-                <option value="" disabled hidden>Country</option>
                 {countries.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
-              </select>
+              </SelectField>
               <FieldError msg={errors.country} />
             </div>
 
-            <div className="col-span-2">
+            <div className="sm:col-span-2">
               <Label htmlFor="currency" className="sr-only">Currency</Label>
-              <select
+              <SelectField
                 id="currency"
-                className={nativeSelectClass + invalid("currency")}
                 value={form.currency}
-                onChange={(e) => handleChange("currency", e.target.value)}
+                onChange={(v) => handleChange("currency", v)}
+                placeholder="Select Currency"
+                invalid={!!errors.currency}
               >
-                <option value="" disabled hidden>Currency</option>
                 {currencies.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.symbol ? `${c.code} — ${c.name} (${c.symbol})` : c.code}
                   </option>
                 ))}
-              </select>
+              </SelectField>
               <FieldError msg={errors.currency} />
             </div>
 
@@ -503,11 +562,11 @@ const Signup = () => {
             </div>
 
             {/* Google's box is 304px wide, so shrink it on small phones */}
-            <div id="recaptcha-container" className="col-span-2 flex justify-center py-1 max-[380px]:scale-90" />
+            <div id="recaptcha-container" className="flex justify-center py-1 max-[380px]:scale-90 sm:col-span-2" />
 
             <Button
               type="submit"
-              className="col-span-2 h-14 w-full rounded-full bg-[#d1343f] text-base font-semibold text-white hover:bg-[#e0404b]"
+              className="h-14 w-full rounded-full bg-[#d1343f] text-base font-semibold text-white hover:bg-[#e0404b] sm:col-span-2"
               disabled={loading || !recaptchaToken}
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create account"}
