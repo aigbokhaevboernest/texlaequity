@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- TODO: Set the document title to the name of your application -->
+<script>
+  (function () {
+    var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var viewport = document.querySelector('meta[name="viewport"]');
+    if (isIOS && viewport) {
+      viewport.setAttribute("content", viewport.getAttribute("content") + ", maximum-scale=1");
+    }
+  })();
+</script>
     <title>Tesla Equity</title>
     <meta name="description" content="Tesla Equity is a modern, responsive platform for crypto investments and Purchasing electric cars.">
 
