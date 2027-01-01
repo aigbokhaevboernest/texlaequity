@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import { MotionConfig } from "framer-motion";
 import PublicLayout from "./components/PublicLayout";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
 const TeslaStock = lazy(() => import("./pages/dashboard/TeslaStock"));
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -56,6 +56,14 @@ const AutoLogoutBridge = () => {
   return null;
 };
 
+const DashboardShell = () => (
+  <DashboardLayout>
+    <Suspense fallback={<div className="min-h-[60vh]" />}>
+      <Outlet />
+    </Suspense>
+  </DashboardLayout>
+);
+
 const AppRoutes = () => {
   const location = useLocation();
 
@@ -91,21 +99,25 @@ const AppRoutes = () => {
           <Route path="/explore" element={<ExploreAll />} />
         </Route>
 
-        {/* Dashboard (DashboardLayout redirects guests to /login) */}
-        <Route path="/dashboard" element={<DashboardLayout><Overview /></DashboardLayout>} />
-        <Route path="/dashboard/deposit" element={<DashboardLayout><Deposit /></DashboardLayout>} />
-        <Route path="/dashboard/buy-crypto" element={<DashboardLayout><BuyCrypto /></DashboardLayout>} />
-        <Route path="/dashboard/withdraw" element={<DashboardLayout><Withdraw /></DashboardLayout>} />
-        <Route path="/dashboard/transactions" element={<DashboardLayout><Transactions /></DashboardLayout>} />
-        <Route path="/dashboard/copy-experts" element={<DashboardLayout><CopyExperts /></DashboardLayout>} />
-        <Route path="/dashboard/plans" element={<DashboardLayout><Plans /></DashboardLayout>} />
-        <Route path="/dashboard/kyc" element={<DashboardLayout><Kyc /></DashboardLayout>} />
-        <Route path="/dashboard/cars" element={<DashboardLayout><Cars /></DashboardLayout>} />
-        <Route path="/dashboard/help" element={<DashboardLayout><Help /></DashboardLayout>} />
-        <Route path="/dashboard/settings" element={<DashboardLayout><DashSettings /></DashboardLayout>} />
-        <Route path="/dashboard/connect-wallet" element={<DashboardLayout><ConnectWallet /></DashboardLayout>} />
-        <Route path="/dashboard/tesla-stock" element={<DashboardLayout><TeslaStock /></DashboardLayout>} />
-        <Route path="/dashboard/cybercab" element={<DashboardLayout><Cybercab /></DashboardLayout>} />
+        {/* Dashboard: ONE persistent layout, so the header and logo never remount
+            (and never flicker) when moving between dashboard pages. DashboardLayout
+            redirects guests to /login. */}
+        <Route element={<DashboardShell />}>
+          <Route path="/dashboard" element={<Overview />} />
+          <Route path="/dashboard/deposit" element={<Deposit />} />
+          <Route path="/dashboard/buy-crypto" element={<BuyCrypto />} />
+          <Route path="/dashboard/withdraw" element={<Withdraw />} />
+          <Route path="/dashboard/transactions" element={<Transactions />} />
+          <Route path="/dashboard/copy-experts" element={<CopyExperts />} />
+          <Route path="/dashboard/plans" element={<Plans />} />
+          <Route path="/dashboard/kyc" element={<Kyc />} />
+          <Route path="/dashboard/cars" element={<Cars />} />
+          <Route path="/dashboard/help" element={<Help />} />
+          <Route path="/dashboard/settings" element={<DashSettings />} />
+          <Route path="/dashboard/connect-wallet" element={<ConnectWallet />} />
+          <Route path="/dashboard/tesla-stock" element={<TeslaStock />} />
+          <Route path="/dashboard/cybercab" element={<Cybercab />} />
+        </Route>
 
         {/* Product detail page. Kept outside GuestOnly so logged-in users can open it. */}
         <Route path="/explore/:id" element={<ExploreProduct />} />
