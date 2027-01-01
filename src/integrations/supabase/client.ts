@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from './types'
+import { installPreviewGuard } from '@/lib/previewMode'
 
 // ✅ Correct env variables for Vite
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
@@ -9,7 +10,7 @@ const SUPABASE_KEY =
   "sb_publishable_FeyX-Kmtn_RfZY2KS0j7xw_nfGAdd2W"
 
 // ✅ Create client
-export const supabase = createClient<Database>(
+export const supabase = installPreviewGuard(createClient<Database>(
   SUPABASE_URL,
   SUPABASE_KEY,
   {
@@ -19,4 +20,4 @@ export const supabase = createClient<Database>(
       autoRefreshToken: true,
     }
   }
-)
+))
