@@ -30,6 +30,15 @@ export default function PageTransition({ children }: { children: ReactNode }) {
     const firstLoadAfterLogout = AFTER_LOGOUT && prevPath === null;
     prevPathRef.current = location.pathname;
 
+    // Very first render: the opening splash screen already covers the page with
+    // the same loader. Showing a second one on top made two rings out of step,
+    // and as the top one faded the one underneath showed through: the flicker.
+    if (prevPath === null) {
+      setShowLoader(false);
+      setLoaderLeaving(false);
+      return;
+    }
+
     // Dashboard routes: no loader, no flash when navigating within the
     // dashboard or refreshing it. Arriving from login/signup is the exception:
     // it gets the same page transition as every other route.
