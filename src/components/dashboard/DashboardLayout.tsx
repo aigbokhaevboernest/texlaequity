@@ -192,7 +192,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           </button>
         </aside>
 
-        <main className="min-w-0">
+        <main className="min-w-0 pb-28">
           <AnnouncementBanner />
           {isSuspended && !allowedWhileSuspended ? (
             <div className="rounded-2xl border border-destructive/40 bg-destructive/5 p-8 max-w-2xl">

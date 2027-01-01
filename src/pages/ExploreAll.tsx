@@ -9,7 +9,7 @@ export default function ExploreAll() {
   // Signed-in users go back to their products page; visitors to the homepage.
   const { user } = useAuth();
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+    <div className="mx-auto max-w-6xl px-4 pb-28 pt-8 md:pb-12 md:pt-12">
       <Link
         to={user ? "/dashboard/cars" : "/"}
         className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"

@@ -1,14 +1,18 @@
 // src/pages/ExploreProduct.tsx
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
 import { ArrowLeft, Check, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProductImage } from "@/components/ProductImage";
 import { getProduct, mailtoFor, SUPPORT_EMAIL } from "@/lib/teslaProducts";
 
 export default function ExploreProduct() {
+  const { user } = useAuth();
   const { id } = useParams<{ id: string }>();
   const product = getProduct(id);
+  // Signed-in people stay inside the app (dashboard Products); visitors go to the public list.
+  const backTo = user ? "/dashboard/cars" : "/explore";
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -19,7 +23,7 @@ export default function ExploreProduct() {
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-center">
         <p className="text-lg font-semibold">We couldn't find that product.</p>
         <Button asChild>
-          <Link to="/explore">Back to all products</Link>
+          <Link to={backTo}>Back to products</Link>
         </Button>
       </div>
     );
@@ -28,10 +32,10 @@ export default function ExploreProduct() {
   const Icon = product.icon;
 
   return (
-    <div className="min-h-screen bg-background pb-28">
+    <div className="min-h-screen bg-background pb-44">
       <div className="mx-auto max-w-2xl px-4 pt-6">
         <Link
-          to="/explore"
+          to={backTo}
           className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" /> Back
@@ -70,8 +74,10 @@ export default function ExploreProduct() {
       </div>
 
       {/* Sticky action bar */}
-      <div className="fixed inset-x-0 bottom-0 border-t border-border bg-background/95 p-4 backdrop-blur">
-        <div className="mx-auto max-w-2xl">
+      {/* Sits above the floating language and chat buttons so neither covers it */}
+      <div className="fixed inset-x-0 bottom-[88px] z-30 px-4">
+       <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur">
+        <div>
           <Button asChild className="w-full shadow-elegant" size="lg">
             <a href={mailtoFor(product)}>
               <Mail className="mr-2 h-4 w-4" />
@@ -79,6 +85,7 @@ export default function ExploreProduct() {
             </a>
           </Button>
         </div>
+       </div>
       </div>
     </div>
   );
