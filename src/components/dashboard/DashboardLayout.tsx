@@ -5,6 +5,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useProfile } from "@/contexts/ProfileContext";
+import { PREVIEW_EVENT, PREVIEW_MESSAGE } from "@/lib/previewMode";
+import { toast } from "sonner";
 import { performLogout } from "@/hooks/useAutoLogout";
 import NotificationBell from "@/components/dashboard/NotificationBell";
 import ThemeToggle from "@/components/dashboard/ThemeToggle";
@@ -32,15 +34,15 @@ const items = [
 
 const NavItems = ({ onClick, readOnly }: { onClick?: () => void; readOnly?: boolean }) => (
   <nav className="flex flex-col gap-1 p-2">
-    {/* Waiting for approval: full menu is shown, but every item just opens the dashboard */}
+    {/* Preview users get the same menu and pages; writes are blocked in one place (lib/previewMode). */}
     {items.map((it) => (
       <NavLink
         key={it.to}
-        to={readOnly ? "/dashboard" : it.to}
-        end={it.end || readOnly}
+        to={it.to}
+        end={it.end}
         onClick={onClick}
         className={({ isActive }) => {
-          const active = readOnly ? it.to === "/dashboard" && isActive : isActive;
+          const active = isActive;
           return `flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors ${
             active
               ? "bg-foreground text-background"
@@ -72,6 +74,18 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   useEffect(() => { setOpen(false); }, [location.pathname]);
 
+  // One friendly message whenever a preview user tries to do something.
+  useEffect(() => {
+    let last = 0;
+    const h = () => {
+      if (Date.now() - last < 1500) return;
+      last = Date.now();
+      toast.info(PREVIEW_MESSAGE);
+    };
+    window.addEventListener(PREVIEW_EVENT, h);
+    return () => window.removeEventListener(PREVIEW_EVENT, h);
+  }, []);
+
   if (authLoading || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -90,9 +104,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }
   // No profile yet means the registration is still waiting for admin approval.
   if (!profile || profile.email_verified === false) return <Navigate to="/verify-email" replace />;
-
-  // Registered and confirmed but not approved yet: the dashboard page only, read only.
-  if (readOnly && location.pathname !== "/dashboard") return <Navigate to="/dashboard" replace />;
 
   const isSuspended = profile?.status === "suspended";
   const path = location.pathname;

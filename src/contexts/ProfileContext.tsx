@@ -1,6 +1,7 @@
 import { createContext, useContext, useCallback, useEffect, useRef, useState, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { setPreviewMode } from "@/lib/previewMode";
 
 export interface Profile {
   full_name: string | null;
@@ -175,6 +176,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     const t = window.setInterval(() => { void fetchProfile(); }, 15000);
     return () => { supabase.removeChannel(ch); window.clearInterval(t); };
   }, [user?.id, !!profile, readOnly, fetchProfile]);
+
+  // Tell the client guard so every write is stopped while in preview.
+  useEffect(() => { setPreviewMode(readOnly); return () => setPreviewMode(false); }, [readOnly]);
 
   return (
     <ProfileContext.Provider value={{ profile, loading, readOnly, refresh: fetchProfile }}>
