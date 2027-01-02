@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from "react";
+import { isChunkError, reloadForNewVersion } from "@/lib/newVersion";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 
@@ -22,16 +23,7 @@ export class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo) {
     // After a new deploy, old page chunks vanish ("Failed to fetch dynamically
     // imported module"). Reload once to pick up the new version instead of crashing.
-    const msg = error?.message ?? "";
-    if (/dynamically imported module|Importing a module script failed|Loading chunk|ChunkLoadError/i.test(msg)) {
-      try {
-        if (!sessionStorage.getItem("chunk_reload_done")) {
-          sessionStorage.setItem("chunk_reload_done", "1");
-          window.location.reload();
-          return;
-        }
-      } catch { /* ignore */ }
-    }
+    if (isChunkError(error?.message ?? "") && reloadForNewVersion()) return;
     // Avoid logging sensitive payloads — only message + component stack
     console.error("[ErrorBoundary]", error.message, info.componentStack);
   }
